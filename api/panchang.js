@@ -30,6 +30,8 @@ function formatTime(value) {
 const NAKSHATRA_NAMES=['अश्विनी','भरणी','कृत्तिका','रोहिणी','मृगशिरा','आर्द्रा','पुनर्वसु','पुष्य','आश्लेषा','मघा','पूर्वाफाल्गुनी','उत्तराफाल्गुनी','हस्त','चित्रा','स्वाती','विशाखा','अनुराधा','ज्येष्ठा','मूल','पूर्वाषाढ़ा','उत्तराषाढ़ा','श्रवण','धनिष्ठा','शतभिषा','पूर्वाभाद्रपद','उत्तराभाद्रपद','रेवती'];
 // विषघटी की पारंपरिक आरंभ-घटी; रोहिणी का 40 घटी मान प्रकाशित सारणियों में अनुमानित है।
 const VARJYA_GHATI=[50,24,30,40,14,21,30,20,32,30,20,18,21,20,14,14,10,14,56,24,20,10,10,18,16,24,30];
+// अमृत काल की आरंभ-घटी; प्रत्येक नक्षत्र में चार घटी की अवधि।
+const AMRIT_GHATI=[42,48,54,52,38,35,54,44,56,54,44,42,45,44,38,38,34,38,44,48,44,34,34,42,40,48,54];
 function localDateJd(date, hour=0){
   const [y,m,d]=date.split('-').map(Number);
   return astronomy.julianDay(new Date(Date.UTC(y,m-1,d,hour)-TZ_OFFSET*3600000));
@@ -38,7 +40,7 @@ function jdIso(jd){return new Date((jd-2440587.5)*86400000).toISOString();}
 function isVishti(index){return index>=1&&index<=56&&index%7===0;}
 function calculateBhadraAndVarjya(date,system,angaIntervals){
   if(angaIntervals && Array.isArray(angaIntervals.karana) && Array.isArray(angaIntervals.nakshatra)){
-    const start=localDateJd(date,0),end=start+1,bhadra=[],varjya=[];
+    const start=localDateJd(date,0),end=start+1,bhadra=[],varjya=[],amrit=[];
     for(const segment of angaIntervals.karana){
       const n=segment.index;
       if(isVishti(n) && segment.end>start && segment.start<end){
@@ -55,11 +57,14 @@ function calculateBhadraAndVarjya(date,system,angaIntervals){
         start:jdIso(Math.max(vStart,start)),end:jdIso(Math.min(vEnd,end)),
         nakshatra:NAKSHATRA_NAMES[n]
       });
+      const aStart=segment.start+span*AMRIT_GHATI[n]/60;
+      const aEnd=segment.start+span*(AMRIT_GHATI[n]+4)/60;
+      if(aEnd>start&&aStart<end)amrit.push({name:'अमृत काल • '+NAKSHATRA_NAMES[n],start:jdIso(Math.max(aStart,start)),end:jdIso(Math.min(aEnd,end)),nakshatra:NAKSHATRA_NAMES[n]});
     }
-    return {bhadra,varjya,calculation:'Swiss Ephemeris anga boundaries'};
+    return {bhadra,varjya,amrit,calculation:'Swiss Ephemeris anga boundaries'};
   }
   const start=localDateJd(date,0),end=start+1;
-  const bhadra=[],varjya=[];
+  const bhadra=[],varjya=[],amrit=[];
   let cursor=start;
   for(let guard=0;guard<12&&cursor<end;guard++){
     const ix=astronomy.limbIndices(cursor+1e-8,system);
@@ -79,9 +84,12 @@ function calculateBhadraAndVarjya(date,system,angaIntervals){
     const vStart=cursor+span*VARJYA_GHATI[n]/60;
     const vEnd=cursor+span*(VARJYA_GHATI[n]+4)/60;
     if(vEnd>start&&vStart<end)varjya.push({name:'वर्ज्य काल • '+NAKSHATRA_NAMES[n],start:jdIso(Math.max(vStart,start)),end:jdIso(Math.min(vEnd,end)),nakshatra:NAKSHATRA_NAMES[n]});
+    const aStart=cursor+span*AMRIT_GHATI[n]/60;
+    const aEnd=cursor+span*(AMRIT_GHATI[n]+4)/60;
+    if(aEnd>start&&aStart<end)amrit.push({name:'अमृत काल • '+NAKSHATRA_NAMES[n],start:jdIso(Math.max(aStart,start)),end:jdIso(Math.min(aEnd,end)),nakshatra:NAKSHATRA_NAMES[n]});
     cursor=boundary+1e-8;
   }
-  return {bhadra,varjya,calculation:'Meeus provisional fallback'};
+  return {bhadra,varjya,amrit,calculation:'Meeus provisional fallback'};
 }
 const SAMVATSARA_NAMES=['प्रभव','विभव','शुक्ल','प्रमोद','प्रजापति','आङ्गिरस','श्रीमुख','भाव','युव','धाता','ईश्वर','बहुधान्य','प्रमाथी','विक्रम','वृष','चित्रभानु','स्वभानु','तारण','पार्थिव','व्यय','सर्वजित्','सर्वधारी','विरोधी','विकृति','खर','नन्दन','विजय','जय','मन्मथ','दुर्मुख','हेमलम्बी','विलम्बी','विकारी','शार्वरी','प्लव','शुभकृत्','शोभकृत्','क्रोधी','विश्वावसु','पराभव','प्लवंग','कीलक','सौम्य','साधारण','विरोधकृत्','परिधावी','प्रमादी','आनन्द','राक्षस','अनल','पिङ्गल','कालयुक्ति','सिद्धार्थी','रौद्र','दुर्मति','दुन्दुभि','रुधिरोद्गारी','रक्ताक्ष','क्रोधन','क्षय'];
 const RASHI_NAMES=['मेष','वृषभ','मिथुन','कर्क','सिंह','कन्या','तुला','वृश्चिक','धनु','मकर','कुम्भ','मीन'];
@@ -320,7 +328,7 @@ module.exports = async (req, res) => {
       yamagand: formatRange(day.periods.yamagand),
       abhijit: formatRange(day.periods.abhijit),
       brahma: formatRange(day.periods.brahma),
-      amrit: 'प्रकाशित पंचांग से सत्यापन शेष',
+      amrit: inauspicious.amrit.length ? inauspicious.amrit.map(x=>formatRange(x)).join(' • ') : 'आज अमृत काल नहीं',
       bhadra: inauspicious.bhadra,
       varjya: inauspicious.varjya,
       durmuhurta: day.durmuhurta,
@@ -338,7 +346,7 @@ module.exports = async (req, res) => {
       traditional,
       calculationSelection: selected,
       details: {
-        periods: day.periods, durmuhurta: day.durmuhurta, bhadra: inauspicious.bhadra, varjya: inauspicious.varjya, choghadiya: day.choghadiya, hora: day.hora,
+        periods: day.periods, durmuhurta: day.durmuhurta, bhadra: inauspicious.bhadra, varjya: inauspicious.varjya, amrit: inauspicious.amrit, choghadiya: day.choghadiya, hora: day.hora,
         astronomy: calculated.positions, grahas: calculated.grahas, annualGrahaTransits,
         riseSet: calculated.riseSet, astronomyEndsAt: calculated.endsAt, nextEvents: calculated.nextEvents,
         julianDay: calculated.julianDay
