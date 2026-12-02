@@ -30,11 +30,14 @@ module.exports = async (req, res) => {
       result = {
         ...provisional,
         ...precise,
-        riseSet: provisional.riseSet,
-        nextEvents: provisional.nextEvents,
-        supplementalApproximate: ['सूर्योदय/सूर्यास्त/चन्द्रोदय/चन्द्रास्त', 'अगली राशि-प्रवेश घटनाएँ']
+        riseSet: precise.riseSet,
+        annualTransits: precise.annualTransits,
+        nextEvents: [
+          ...(provisional.nextEvents || []).filter(event => event.type === 'lagna'),
+          ...(precise.nextEvents || []).filter(event => event.name !== 'चन्द्र' && event.name !== 'चंद्र')
+        ]
       };
-      result.accuracyNotice += ' सूर्योदय/चन्द्रोदय और अगली राशि-प्रवेश घटनाएँ अभी पुराने अनुमानित मॉड्यूल से आती हैं; इन्हें Swiss Ephemeris पर स्थानांतरित करना बाकी है।';
+
     } catch (swissError) {
       result = provisional;
       result.engine = 'independent-meeus-lite-fallback';
