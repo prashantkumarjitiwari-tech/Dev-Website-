@@ -4484,6 +4484,93 @@ header{display:flex;align-items:center;justify-content:space-between;gap:14px}
   .profile-avatar{width:118px!important;height:118px!important;margin:0 auto!important}
 }
 
+
+/* === PREMIUM READABILITY REFINEMENT === */
+/* Brand name in header: rich gold, readable at every size */
+header .logo-text h2,.logo-text h2{
+  background:none!important;-webkit-background-clip:border-box!important;
+  -webkit-text-fill-color:#7b4e12!important;color:#7b4e12!important;
+  text-shadow:none!important;font-family:'Cinzel',serif!important;
+  font-weight:800!important;letter-spacing:.25px!important;
+}
+header .logo-text p,.logo-text p{color:#fff!important;text-shadow:0 1px 2px rgba(0,0,0,.3)!important}
+
+/* Name/profile panel: premium ivory + deep antique gold typography */
+.profile-cover-hero{
+  background:linear-gradient(145deg,#fffdf7 0%,#f8efd9 55%,#fffaf0 100%)!important;
+  border:1px solid #ead6aa!important;border-radius:0 0 24px 24px!important;
+  box-shadow:0 14px 34px rgba(111,76,24,.12)!important;
+}
+.profile-cover-content{
+  background:linear-gradient(115deg,#fffdf8 0%,#f7edda 52%,#fffaf1 100%)!important;
+  border:1px solid rgba(184,139,58,.22)!important;
+  border-radius:0 0 22px 22px!important;
+  padding:28px clamp(18px,4vw,48px)!important;
+}
+.profile-cover-copy h1,.hero h1{
+  background:none!important;-webkit-background-clip:border-box!important;
+  -webkit-text-fill-color:#80520f!important;color:#80520f!important;
+  text-shadow:0 1px 0 #fff!important;
+  font-family:'Rozha One','Cinzel',serif!important;
+  font-weight:800!important;letter-spacing:.15px!important;
+  line-height:1.22!important;
+}
+.profile-cover-copy .subtitle,.hero p.subtitle{
+  color:#59452c!important;text-shadow:none!important;font-weight:600!important;
+}
+.profile-avatar{
+  border:5px solid #c99a42!important;
+  box-shadow:0 0 0 4px #fff8e8,0 12px 28px rgba(92,62,17,.22)!important;
+}
+.profile-cover-copy .btn{box-shadow:0 5px 14px rgba(35,74,112,.18)!important}
+
+/* Strong white lettering on blue cards, tiles and blue action surfaces */
+.category-tile,.blue-card,.card-blue,.bg-blue,.bg-primary,
+[class*="blue-card"],[class*="blue-tile"]{
+  color:#fff!important;
+}
+.category-tile :is(*),.blue-card :is(*),.card-blue :is(*),
+.bg-blue :is(*),.bg-primary :is(*),
+[class*="blue-card"] :is(*),[class*="blue-tile"] :is(*){
+  color:#fff!important;text-shadow:none!important;
+}
+.category-tile,.blue-card,.card-blue{
+  background:linear-gradient(145deg,#397db6,#245b91)!important;
+  border:1px solid #8bb6dc!important;
+}
+.category-tile small{opacity:.96!important}
+
+/* Improve readable text in Panchang and all informational cards */
+.panchang-card,.panchang-widget,.panchang-card *,
+.panchang-widget *,#panchang-section .card,
+#panchang-section .card *{
+  text-shadow:none!important;
+}
+.panchang-card p,.panchang-widget p,#panchang-section p,
+#panchang-section small{color:#43536a!important}
+.panchang-card h2,.panchang-card h3,.panchang-widget h2,
+.panchang-widget h3,#panchang-section h2,#panchang-section h3{
+  color:#254f78!important;font-weight:700!important;
+}
+.panchang-card,.panchang-widget,#panchang-section .card{
+  border-color:#d8e2ec!important;
+}
+
+/* Desktop: balance text and portrait; mobile: stack without hiding name */
+@media(min-width:701px){
+ .profile-cover-content{display:flex;align-items:center;justify-content:space-between;gap:36px}
+ .profile-cover-copy{flex:1 1 55%;min-width:0}
+ .profile-cover-copy h1{font-size:clamp(32px,3.2vw,46px)!important}
+ .profile-avatar{flex:0 0 164px}
+}
+@media(max-width:700px){
+ header .logo-text h2{font-size:12px!important;line-height:1.3!important}
+ .profile-cover-content{padding:24px 16px 26px!important;gap:16px!important}
+ .profile-cover-copy h1,.hero h1{font-size:clamp(25px,6.2vw,34px)!important;line-height:1.25!important}
+ .profile-cover-copy .subtitle,.hero p.subtitle{font-size:13px!important;line-height:1.5!important}
+ .profile-avatar{width:126px!important;height:126px!important}
+}
+
 </style>
 
 </body>
