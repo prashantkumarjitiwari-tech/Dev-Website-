@@ -161,7 +161,7 @@ function dailyAngaIntervals(swe, dateText, offset, Body, Flag) {
 }
 
 
-function lunationBoundaries(swe, jd, Body, Flag) {
+function lunationBoundaries(swe, jd, Body, Flag, offset) {
   const start = jd - 35, end = jd + 35, step = 0.25;
   let previousJd = start;
   let previousTithi = indices(swe, start, Body, Flag).tithi;
@@ -186,8 +186,8 @@ function lunationBoundaries(swe, jd, Body, Flag) {
   }
   const solarSignAt = at => Math.floor(norm(swe.calc(at, Body.Sun, { flags: Flag.Sidereal }).longitude) / 30);
   return {
-    previous: previous === null ? null : { jd: previous, at: localIsoFromJd(previous, 5.5), solarSign: solarSignAt(previous) },
-    next: next === null ? null : { jd: next, at: localIsoFromJd(next, 5.5), solarSign: solarSignAt(next) }
+    previous: previous === null ? null : { jd: previous, at: localIsoFromJd(previous, offset), solarSign: solarSignAt(previous) },
+    next: next === null ? null : { jd: next, at: localIsoFromJd(next, offset), solarSign: solarSignAt(next) }
   };
 }
 
@@ -217,6 +217,10 @@ async function calculate(input = {}) {
   const [y, m, d] = dateText.split('-').map(Number);
   const [hh, mm, ss = 0] = timeText.split(':').map(Number);
   const offset = input.timezone === undefined ? 5.5 : Number(input.timezone);
+  if (!Number.isFinite(offset) || offset < -12 || offset > 14) throw new Error('अमान्य timezone offset।');
+  const latitude = Number(input.latitude || 0);
+  const longitude = Number(input.longitude || 0);
+  if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 || !Number.isFinite(longitude) || longitude < -180 || longitude > 180) throw new Error('अमान्य स्थान निर्देशांक।');
   const utc = new Date(Date.UTC(y, m - 1, d, hh, mm, ss) - offset * 3600000);
   const ayanamshaSystem = String(input.ayanamsha || 'lahiri').toLowerCase();
   const { swe, Body, Flag, RiseTransit, version } = await createEngine(ayanamshaSystem);
@@ -274,8 +278,6 @@ async function calculate(input = {}) {
       retrograde: node.longitudeSpeed < 0, calculation: 'राहु के विपरीत', ephemeris: node.ephemeris
     });
 
-    const latitude = Number(input.latitude || 0);
-    const longitude = Number(input.longitude || 0);
     const houses = swe.houses(jd, latitude, longitude, 'S', { flags: Flag.Sidereal });
     const lagna = norm(houses.ascendant);
     const lagnaIndex = Math.floor(lagna / 30);
