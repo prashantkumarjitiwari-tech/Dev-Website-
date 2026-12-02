@@ -196,6 +196,13 @@ module.exports = async (req, res) => {
     const checkDate = new Date(Date.UTC(year, month - 1, dayOfMonth));
     if (checkDate.getUTCFullYear() !== year || checkDate.getUTCMonth() + 1 !== month || checkDate.getUTCDate() !== dayOfMonth) throw new Error('अमान्य कैलेंडर तिथि।');
     const query = req.query || {};
+    const requestedLat = Number(query.lat), requestedLon = Number(query.lon);
+    const hasCustomLocation = Number.isFinite(requestedLat) && Number.isFinite(requestedLon);
+    const location = hasCustomLocation
+      ? { name: String(query.location || 'चयनित स्थान').trim().slice(0, 100), latitude: requestedLat, longitude: requestedLon, timezone: 'Asia/Kolkata' }
+      : { name: 'श्रीधाम वृंदावन', latitude: LAT, longitude: LON, timezone: TIME_ZONE };
+    if (location.latitude < 6 || location.latitude > 38 || location.longitude < 68 || location.longitude > 98) throw new Error('कृपया भारत के भीतर का स्थान चुनें।');
+    if (!location.name) location.name = 'चयनित स्थान';
     const ayanamsha = ['lahiri','kp','raman'].includes(query.ayanamsha) ? query.ayanamsha : 'lahiri';
     const profile = ['kashi_vishwanath','rishikesh','drik','vaishnav_braj'].includes(query.profile) ? query.profile : 'kashi_vishwanath';
     const observance = ['smarta','vaishnava','braj'].includes(query.observance) ? query.observance : 'braj';
@@ -205,13 +212,13 @@ module.exports = async (req, res) => {
     const calculated = astronomy.calculate({
       date, time, timezone: TZ_OFFSET,
       ayanamsha,
-      latitude: LAT, longitude: LON
+      latitude: location.latitude, longitude: location.longitude
     });
     let ephemeris = { available: false, engine: 'meeus-fallback', note: 'स्विस एफेमेरिस उपलब्ध न होने पर प्रारंभिक ग्रह-गणना उपयोग हुई।' };
     const samvatsaraBounds=chaitraSamvatsaraBounds(calculated.julianDay,calculated.ayanamsha.system);
     try {
       const swiss = await require('./panchang-swiss').calculate({
-        date, time, timezone: TZ_OFFSET, latitude: LAT, longitude: LON, ayanamsha,
+        date, time, timezone: TZ_OFFSET, latitude: location.latitude, longitude: location.longitude, ayanamsha,
         transitStartJd: samvatsaraBounds ? samvatsaraBounds.start : undefined,
         transitEndJd: samvatsaraBounds ? samvatsaraBounds.end : undefined
       });
@@ -274,6 +281,7 @@ module.exports = async (req, res) => {
       ephemeris = { available: false, engine: 'meeus-fallback', error: swissError.message, note: 'Swiss Ephemeris लोड नहीं हुआ; गणना में प्रारंभिक Meeus सूत्र fallback के रूप में उपयोग हुए।' };
     }
     const day = daily.calculate(date, {
+      latitude: location.latitude, longitude: location.longitude, timezone: TZ_OFFSET,
       sunrise: calculated.riseSet && calculated.riseSet.sun && calculated.riseSet.sun.rise,
       sunset: calculated.riseSet && calculated.riseSet.sun && calculated.riseSet.sun.set
     });
@@ -317,7 +325,7 @@ module.exports = async (req, res) => {
     return res.status(200).json({
       date: { year: Number(date.slice(0, 4)), month: Number(date.slice(5, 7)), date: Number(date.slice(8, 10)) },
       calculationTime: time,
-      location: { name: 'श्रीधाम वृंदावन', latitude: LAT, longitude: LON, timezone: TIME_ZONE, ayanamsha: calculated.ayanamsha.system },
+      location: { ...location, ayanamsha: calculated.ayanamsha.system },
       data,
       traditional,
       calculationSelection: selected,
