@@ -57,7 +57,7 @@ async function fetchJson(url, headers = {}, timeoutMs = 12000) {
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=3600');
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
-  const q = String(req.query?.q || '').trim().replace(/\\s+/g, ' ');
+  const q = String(req.query?.q || '').trim().replace(/\s+/g, ' ');
   if (q.length < 2 || q.length > 100) return res.status(400).json({ error: 'कम से कम 2 अक्षरों का स्थान लिखें।' });
 
   const key = q.toLocaleLowerCase('hi-IN');
