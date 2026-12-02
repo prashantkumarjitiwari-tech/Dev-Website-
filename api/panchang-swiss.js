@@ -79,7 +79,11 @@ function riseSetForLocalDate(swe, dateText, latitude, longitude, offset, Body, R
   const place = { latitude, longitude, altitude: 0 };
   const event = (body, kind) => {
     const r = swe.riseTransit(jd0, body, place, kind);
-    return r.occurs && r.jd !== null ? localIsoFromJd(r.jd, offset) : null;
+    if (!r.occurs || r.jd === null) return null;
+    const value = localIsoFromJd(r.jd, offset);
+    // Never display the following/previous local date's lunar crossing as
+    // today's moonrise or moonset when no crossing occurs on this date.
+    return value.slice(0, 10) === dateText ? value : null;
   };
   // Keep both solar events anchored to the requested local calendar date.
   // Some rise/set wrappers can return the next crossing when the search epoch
