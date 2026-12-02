@@ -21,18 +21,26 @@
   }).join(''):'<span class="panchang-chart-empty">इस भाग का अलग समय-चार्ट स्रोत से उपलब्ध नहीं हुआ।</span>';
  }
  const festivalDates=[
-  ['2026-12-04','उत्पन्ना एकादशी','स्मार्त व्रत — प्रकाशित दिल्ली पंचांग'],
+  ['2026-12-04','उत्पन्ना एकादशी','मार्गशीर्ष कृष्ण एकादशी'],
+  ['2026-12-06','रवि प्रदोष व्रत','मार्गशीर्ष कृष्ण त्रयोदशी'],
+  ['2026-12-07','मासिक शिवरात्रि','मार्गशीर्ष कृष्ण चतुर्दशी'],
+  ['2026-12-08','मार्गशीर्ष अमावस्या','दर्श अमावस्या'],
+  ['2026-12-13','कृच्छ्र चतुर्थी','मार्गशीर्ष शुक्ल चतुर्थी'],
   ['2026-12-06','रवि प्रदोष व्रत','प्रदोष पूजा'],
   ['2026-12-07','मासिक शिवरात्रि','निशीथ पूजा'],
   ['2026-12-08','मार्गशीर्ष अमावस्या','अमावस्या व्रत'],
   ['2026-12-13','विनायक चतुर्थी','मासिक गणेश चतुर्थी'],
   ['2026-12-14','विवाह पंचमी','श्रीराम-सीता विवाह उत्सव'],
+  ['2026-12-15','स्कन्द षष्ठी','चम्पा षष्ठी / सुब्रह्मण्य षष्ठी'],
   ['2026-12-15','स्कन्द षष्ठी','सुब्रह्मण्य षष्ठी'],
   ['2026-12-16','धनु संक्रान्ति','सूर्य का धनु राशि में प्रवेश'],
+  ['2026-12-17','मासिक दुर्गाष्टमी','मार्गशीर्ष शुक्ल अष्टमी'],
   ['2026-12-17','मासिक दुर्गाष्टमी','शुक्ल अष्टमी'],
   ['2026-12-20','मोक्षदा एकादशी','गीता जयंती; वैकुण्ठ एकादशी (परंपरा अनुसार)'],
   ['2026-12-21','सोम प्रदोष व्रत','शुक्ल त्रयोदशी'],
   ['2026-12-23','दत्तात्रेय जयंती','मार्गशीर्ष पूर्णिमा'],
+  ['2026-12-26','अखुरथ संकष्टी चतुर्थी','पौष कृष्ण चतुर्थी'],
+  ['2026-12-30','कालाष्टमी','पौष कृष्ण अष्टमी'],
   ['2026-12-26','अखुरथ संकष्टी चतुर्थी','चन्द्रोदय आधारित व्रत'],
   ['2026-12-30','कालाष्टमी','पौष कृष्ण अष्टमी'],
   ['2027-01-03','सफला एकादशी','कृष्ण पक्ष एकादशी'],
@@ -146,7 +154,7 @@
   const fmt=s=>new Intl.DateTimeFormat('hi-IN',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Kolkata'}).format(new Date(s+'T12:00:00+05:30'));
   const todayItems=upcoming.filter(x=>x[0]===today);
   const next=upcoming.slice(0,12);
-  target.innerHTML='<div class="panchang-festival-wrap">'+(todayItems.length?'<b class="panchang-festival-today">आज: '+todayItems.map(x=>esc(x[1])).join(' • ')+'</b>':'<b class="panchang-festival-today">आज कोई प्रमुख पर्व सूचीबद्ध नहीं</b>')+'<b class="panchang-festival-heading">आगामी व्रत एवं पर्व</b>'+(next.length?'<div class="panchang-festival-list">'+next.map(x=>'<div class="panchang-festival-row"><time>'+esc(fmt(x[0]))+'</time><span><strong>'+esc(x[1])+'</strong><small>'+esc(x[2])+'</small></span></div>').join('')+'</div>':'<small>इस कैलेंडर में आगे की तिथियाँ शीघ्र जोड़ी जाएँगी।</small>')+'<small class="panchang-festival-note">तिथियाँ प्रकाशित दिल्ली/उत्तर भारतीय पंचांग-सूचियों से संकलित संदर्भ तिथियाँ हैं। आपके चुने स्थान पर सूर्योदय, अरुणोदय, दशमी-वेध और परंपरा के अनुसार एक दिन का अंतर संभव है; यह सूची अभी स्थानानुसार स्वतः पुनर्गणित नहीं होती।</small></div>';
+  target.innerHTML='<div class="panchang-festival-wrap">'+(todayItems.length?'<b class="panchang-festival-today">आज: '+todayItems.map(x=>esc(x[1])).join(' • ')+'</b>':'<b class="panchang-festival-today">आज कोई प्रमुख पर्व सूचीबद्ध नहीं</b>')+'<b class="panchang-festival-heading">आगामी व्रत एवं पर्व</b>'+(next.length?'<div class="panchang-festival-list">'+next.map(x=>'<div class="panchang-festival-row"><time>'+esc(fmt(x[0]))+'</time><span><strong>'+esc(x[1])+'</strong><small>'+esc(x[2])+'</small></span></div>').join('')+'</div>':'<small>इस कैलेंडर में आगे की तिथियाँ शीघ्र जोड़ी जाएँगी।</small>')+'<small class="panchang-festival-note">तिथियाँ Drik Panchang की नई दिल्ली 2026–27 प्रकाशित सूची से संकलित संदर्भ तिथियाँ हैं। स्थान/परंपरा के अनुसार अंतर संभव है; अभी सूची स्थानानुसार स्वतः पुनर्गणित नहीं होती। स्रोत: <a href="https://www.drikpanchang.com/calendars/hindu/hinducalendar.html?year=2027" target="_blank" rel="noopener">Drik Panchang</a>।</small></div>';
  }
  async function load(){try{const r=await fetch('/api/panchang',{headers:{Accept:'application/json'},cache:'no-store'});if(!r.ok)return;const p=await r.json(),d=p.data||{},x=p.details||{};drawFestivals(p.date?[p.date.year,String(p.date.month).padStart(2,'0'),String(p.date.date).padStart(2,'0')].join('-'):null);draw(ids.ch.day,x.choghadiya||d.choghadiya,'day');draw(ids.ch.night,x.choghadiya||d.choghadiya,'night');draw(ids.hr.day,x.hora||d.hora,'day');draw(ids.hr.night,x.hora||d.hora,'night');}catch(e){console.warn('Panchang chart render:',e)}}
  const style=document.createElement('style');style.textContent='.panchang-festival-wrap{width:100%;color:#3d3327}.panchang-festival-today{display:block;padding:10px 12px;border-radius:9px;background:#fff1d4;color:#80520f;margin-bottom:12px}.panchang-festival-heading{display:block;color:#80520f;margin:8px 0}.panchang-festival-list{display:grid;gap:8px}.panchang-festival-row{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid #eadfc9;background:#fff;border-radius:10px}.panchang-festival-row time{flex:0 0 112px;color:#79561e;font-size:12px;font-weight:700}.panchang-festival-row span{display:grid;gap:2px}.panchang-festival-row strong{color:#29435c;font-size:13px}.panchang-festival-row small{color:#6b7280;font-size:11px}.panchang-festival-note{display:block;margin-top:11px;color:#766b5b;font-size:10px;line-height:1.6}@media(max-width:420px){.panchang-festival-row{gap:8px;padding:9px}.panchang-festival-row time{flex-basis:94px;font-size:11px}}';document.head.appendChild(style);
