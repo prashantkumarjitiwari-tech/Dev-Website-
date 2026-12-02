@@ -4325,6 +4325,15 @@ a{color:#3979b8}
 .hero{background-color:#eaf3fc!important}
 .hero h1,.hero h2,.hero h3,.hero p,.hero .intro-lead{color:#fff!important;text-shadow:0 1px 4px rgba(0,0,0,.35)}
 @media(max-width:768px){header,nav{background:linear-gradient(110deg,#4b86bd,#76a9d5)!important}}
+
+/* Keep every label readable on dark/colored panels */
+.dark, .dark-theme, [data-theme="dark"],
+[style*="background:#"],[style*="background: #"],
+[style*="background-color:#"],[style*="background-color: #"]{color:#fff}
+.dark *, .dark-theme *, [data-theme="dark"] *,
+.dark h1,.dark h2,.dark h3,.dark h4,.dark p,.dark li,.dark span,.dark label,
+.dark-theme h1,.dark-theme h2,.dark-theme h3,.dark-theme h4,.dark-theme p,.dark-theme li,.dark-theme span,.dark-theme label,
+[data-theme="dark"] h1,[data-theme="dark"] h2,[data-theme="dark"] h3,[data-theme="dark"] h4,[data-theme="dark"] p,[data-theme="dark"] li,[data-theme="dark"] span,[data-theme="dark"] label{color:#fff!important}
 </style>
 
 </body>
