@@ -1092,10 +1092,18 @@
           <option value="braj">ब्रज</option><option value="vaishnava">वैष्णव</option><option value="smarta">स्मार्त</option>
         </select>
       </label>
+      <div style="grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end">
+        <label for="panchang-location-query" style="display:grid;gap:5px;font-size:12px;font-weight:700;color:#76521d">भारत में अपना स्थान खोजें
+          <input id="panchang-location-query" type="search" placeholder="शहर / कस्बा / जिला लिखें" autocomplete="off" style="width:100%;padding:10px;border:1px solid #d8c39a;border-radius:8px;background:#fff;color:#493b2b">
+        </label>
+        <button type="button" id="panchang-location-search" class="panchang-share-btn" style="margin-bottom:1px">स्थान खोजें</button>
+        <select id="panchang-location-results" aria-label="स्थान चुनें" style="grid-column:1/-1;display:none;width:100%;padding:10px;border:1px solid #d8c39a;border-radius:8px;background:#fff;color:#493b2b"></select>
+        <small id="panchang-location-status" style="grid-column:1/-1;color:#806b4d;font-size:11px">वर्तमान स्थान: श्रीधाम वृंदावन • भारत के किसी भी शहर/कस्बे को खोज सकते हैं।</small>
+      </div>
     </div>
     <div class="panchang-today-essentials" aria-label="आज की विस्तृत पंचांग जानकारी">
       <div class="panchang-live-strip">
-        <span>📍 श्रीधाम वृंदावन</span><span id="panchang-live-date">तिथि लोड हो रही है</span><b id="panchang-live-clock">समय —</b>
+        <span id="panchang-live-location">📍 श्रीधाम वृंदावन</span><span id="panchang-live-date">तिथि लोड हो रही है</span><b id="panchang-live-clock">समय —</b>
       </div>
       <div class="panchang-sankalp-heading">आज का संकल्प एवं काल-विवरण</div>
       <div class="panchang-essentials-grid">
@@ -4123,6 +4131,9 @@ document.addEventListener('toggle',function(event){
     renderAnnualTransits(result.traditional?.samvatsaraPeriod,result.traditional?.samvatsaraTransits||det.annualGrahaTransits||[]);
   }
   let lastLoadedDate='';
+  const defaultPanchangLocation={name:'श्रीधाम वृंदावन',latitude:27.565,longitude:77.659,timezone:'Asia/Kolkata'};
+  let selectedPanchangLocation=defaultPanchangLocation;
+  try{const saved=JSON.parse(localStorage.getItem('dev-panchang-location')||'null');if(saved&&Number.isFinite(Number(saved.latitude))&&Number.isFinite(Number(saved.longitude))&&saved.name)selectedPanchangLocation={...defaultPanchangLocation,...saved};}catch(e){}
   async function load(){
     const status=document.getElementById('panchang-status');
     try{
@@ -4132,7 +4143,8 @@ document.addEventListener('toggle',function(event){
       const now=new Date();
       const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(now);
       const clock=Object.fromEntries(parts.map(p=>[p.type,p.value]));
-      const params=new URLSearchParams({profile,ayanamsha,observance,date:clock.year+'-'+clock.month+'-'+clock.day,time:clock.hour+':'+clock.minute+':'+clock.second});
+      const loc=selectedPanchangLocation||defaultPanchangLocation;
+      const params=new URLSearchParams({profile,ayanamsha,observance,date:clock.year+'-'+clock.month+'-'+clock.day,time:clock.hour+':'+clock.minute+':'+clock.second,lat:String(loc.latitude),lon:String(loc.longitude),location:loc.name});
       const response=await fetch('/api/panchang?'+params.toString(),{headers:{'Accept':'application/json'},cache:'no-store'});
       const result=await response.json();
       if(!response.ok)throw new Error(result.error||'पंचांग उपलब्ध नहीं है');
@@ -4168,6 +4180,7 @@ document.addEventListener('toggle',function(event){
       }
       const istNow=new Date();
       set('panchang-live-clock',new Intl.DateTimeFormat('hi-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}).format(istNow));
+      set('panchang-live-location','📍 '+(result.location?.name||loc.name));
       const sankalpParts=[t.vikramSamvat,t.samvatsara,t.ayana,t.ritu,t.lunarMonth,d.tithi,d.vara,d.nakshatra,d.yoga,d.karana].filter(Boolean);
       set('panchang-sankalp-line',sankalpParts.length?sankalpParts.join(' • '):'संकल्प विवरण उपलब्ध होने पर यहाँ दिखेगा।');
 
@@ -4188,7 +4201,7 @@ document.addEventListener('toggle',function(event){
       const traditionalLine=t.note?' • '+t.note:'';
       if(status)status.textContent=(result.fallback?'स्वतंत्र प्रारंभिक गणना':'स्वतंत्र पंचांग गणना')+engineLine+selectionLine+validationLine+traditionalLine+' • '+(result.accuracyNotice||'गणना उपलब्ध');
       const dateEl=document.getElementById('panchang-date');
-      if(dateEl&&result.date){const dt=new Date(Date.UTC(result.date.year,result.date.month-1,result.date.date));const prettyDate=new Intl.DateTimeFormat('hi-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(dt);dateEl.textContent='श्रीधाम वृंदावन • '+prettyDate;set('panchang-live-date',prettyDate);lastLoadedDate=[result.date.year,String(result.date.month).padStart(2,'0'),String(result.date.date).padStart(2,'0')].join('-');}
+      if(dateEl&&result.date){const dt=new Date(Date.UTC(result.date.year,result.date.month-1,result.date.date));const prettyDate=new Intl.DateTimeFormat('hi-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(dt);dateEl.textContent=(result.location?.name||loc.name)+' • '+prettyDate;set('panchang-live-date',prettyDate);lastLoadedDate=[result.date.year,String(result.date.month).padStart(2,'0'),String(result.date.date).padStart(2,'0')].join('-');}
     }catch(error){if(status)status.textContent='पंचांग डेटा अभी नहीं मिल पाया। कृपया थोड़ी देर बाद पुनः प्रयास करें।';console.error('Panchang load:',error);}
   }
   const topics=()=>document.querySelectorAll('#panchang-accordion-list .panchang-topic');
@@ -4198,6 +4211,42 @@ document.addEventListener('toggle',function(event){
       topics().forEach(item=>{if(item!==opened)item.open=false;});
     }
   },true);
+  const locationInput=document.getElementById('panchang-location-query');
+  const locationSearch=document.getElementById('panchang-location-search');
+  const locationResults=document.getElementById('panchang-location-results');
+  const locationStatus=document.getElementById('panchang-location-status');
+  if(locationStatus)locationStatus.textContent='वर्तमान स्थान: '+selectedPanchangLocation.name+' • समय क्षेत्र: भारतीय मानक समय';
+  if(locationSearch&&locationInput&&locationResults){
+    locationSearch.addEventListener('click',async()=>{
+      const q=locationInput.value.trim();
+      if(q.length<2){if(locationStatus)locationStatus.textContent='कृपया शहर, कस्बा या जिला लिखें।';return;}
+      locationSearch.disabled=true;locationSearch.textContent='खोज रहे हैं…';
+      try{
+        const response=await fetch('/api/panchang-geocode?q='+encodeURIComponent(q),{cache:'no-store'});
+        const payload=await response.json();
+        if(!response.ok)throw new Error(payload.error||'स्थान खोज नहीं हो सकी।');
+        locationResults.replaceChildren();
+        (payload.results||[]).forEach((place,index)=>{
+          const option=document.createElement('option');
+          option.value=String(index);option.textContent=place.name+' ('+place.latitude.toFixed(4)+', '+place.longitude.toFixed(4)+')';
+          locationResults.append(option);
+        });
+        window.panchangLocationSearchResults=payload.results||[];
+        locationResults.style.display=payload.results?.length?'block':'none';
+        if(locationStatus)locationStatus.textContent=payload.results?.length?'सूची से अपना सही स्थान चुनें।':'भारत में इस नाम का स्थान नहीं मिला।';
+      }catch(error){if(locationStatus)locationStatus.textContent=error.message;}
+      finally{locationSearch.disabled=false;locationSearch.textContent='स्थान खोजें';}
+    });
+    locationResults.addEventListener('change',()=>{
+      const place=window.panchangLocationSearchResults?.[Number(locationResults.value)];
+      if(!place)return;
+      selectedPanchangLocation=place;
+      try{localStorage.setItem('dev-panchang-location',JSON.stringify(place));}catch(e){}
+      if(locationStatus)locationStatus.textContent='चयनित स्थान: '+place.name+' • पंचांग की गणना अब इसी स्थान के निर्देशांकों से होगी।';
+      locationResults.style.display='none';load();
+    });
+    locationInput.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();locationSearch.click();}});
+  }
   ['panchang-profile','panchang-ayanamsha','panchang-observance'].forEach(id=>{
     const control=document.getElementById(id);
     if(!control)return;
