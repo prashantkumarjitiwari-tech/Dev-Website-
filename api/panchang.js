@@ -131,76 +131,29 @@ function siderealSolarSign(jd,system){
 // 60 से भाग देने पर उस सौर वर्ष के आरम्भ का संवत्सर मिलता है।
 // शेषांश से वर्तमान संवत्सर के अंत तक का समय:
 // ((10000 − शेष) × 361 / 10000) दिन + 15 पला.
-const JOVIAN_YEAR_DAYS = 361.034651064; // Surya-Siddhanta with-bija: 4332.415812768 / 12
-function apparentMeshaIngress(year, system) {
-  const start = astronomy.julianDay(new Date(Date.UTC(year, 3, 1)));
-  let lo = start, previous = siderealSolarSign(start, system);
-  for (let step = 1; step <= 24 * 4; step++) {
-    const hi = start + step / 4;
-    const sign = siderealSolarSign(hi, system);
-    if (previous === 11 && sign === 0) {
-      let a = lo, b = hi;
-      for (let i = 0; i < 44; i++) {
-        const mid = (a + b) / 2;
-        if (siderealSolarSign(mid, system) === 11) a = mid;
-        else b = mid;
-      }
-      return (a + b) / 2;
-    }
-    lo = hi;
-    previous = sign;
-  }
-  throw new Error('मेष संक्रान्ति का क्षण नहीं निकाला जा सका।');
-}
-function suryaSiddhantaMeshaRule(solarYear, system) {
-  const mesha = apparentMeshaIngress(solarYear, system);
-  // मेष-संक्रान्ति पर चल रहे Kali-वर्ष का expired year.
-  const kaliExpired = solarYear + 3101;
-  const numerator = kaliExpired * 117 - 60;
-  const quotient = Math.floor(numerator / 10000);
-  const remainder = numerator - quotient * 10000;
-  const ordinal = ((quotient + kaliExpired + 27) % 60 + 60) % 60 || 60;
-  const baseIndex = ordinal - 1;
-  const daysToEnd = ((10000 - remainder) * 361 / 10000) + (15 / 3600);
-  return {
-    mesha,
-    baseIndex,
-    baseEnd: mesha + daysToEnd,
-    kaliExpired,
-    quotient,
-    remainder
-  };
-}
-function northIndianSamvatsara(jd, system='lahiri') {
-  const date = new Date((jd - 2440587.5) * 86400000);
-  let solarYear = date.getUTCFullYear();
-  let rule = suryaSiddhantaMeshaRule(solarYear, system);
-  if (jd < rule.mesha) {
-    solarYear -= 1;
-    rule = suryaSiddhantaMeshaRule(solarYear, system);
-  }
-  let index, start, end;
-  if (jd < rule.baseEnd) {
-    index = rule.baseIndex;
-    const previous = suryaSiddhantaMeshaRule(solarYear - 1, system);
-    start = previous.baseEnd;
-    end = rule.baseEnd;
-  } else {
-    index = (rule.baseIndex + 1) % 60;
-    start = rule.baseEnd;
-    const next = suryaSiddhantaMeshaRule(solarYear + 1, system);
-    end = next.baseEnd;
-    // यदि किसी गणना-परंपरा में सौर-वर्ष की सीमा पर expunction हो,
-    // तो अगली सिद्धान्तीय सीमा तक वही 60-वर्षीय क्रम सुरक्षित रखें।
-    if (next.baseIndex !== index) end = start + JOVIAN_YEAR_DAYS;
-  }
+// उत्तर भारतीय बृहस्पति-संवत्सर:
+// IMD राष्ट्रीय पंचांग का प्रमाणित आधार: 07-05-2026 से क्रमांक 54 रौद्र।
+// आगे की अवधि सूर्य-सिद्धान्त बीज-सहित औसत बृहस्पति-वर्ष (4332.415812768 / 12)
+// से बढ़ाई जाती है। यह उत्तर भारतीय Sayana-solar आरम्भ है; दक्षिण का चैत्रादि
+// चक्र इससे अलग है।
+const JOVIAN_YEAR_DAYS = 361.034651064;
+const NORTH_SAMVATSARA_ANCHOR = astronomy.julianDay(
+  new Date(Date.UTC(2026, 4, 6, 18, 30, 0)) // 07 मई 2026, 00:00 IST
+);
+const NORTH_SAMVATSARA_ANCHOR_INDEX = 53; // क्रमांक 54: रौद्र
+function northIndianSamvatsara(jd) {
+  const elapsed = (jd - NORTH_SAMVATSARA_ANCHOR) / JOVIAN_YEAR_DAYS;
+  const cycle = Math.floor(elapsed);
+  const index = ((NORTH_SAMVATSARA_ANCHOR_INDEX + cycle) % 60 + 60) % 60;
+  const start = NORTH_SAMVATSARA_ANCHOR + cycle * JOVIAN_YEAR_DAYS;
+  const end = start + JOVIAN_YEAR_DAYS;
   return {
     name: SAMVATSARA_NAMES[index],
     index,
     start,
     end,
-    basis: 'सूर्य-सिद्धान्त बीज-सहित नियम (Kali × 117 − 60; हर 10000; 361 दिन + 15 पला), apparent मेष-संक्रान्ति से',
-    status: 'surya_siddhanta_with_bija'
+    basis: 'उत्तर भारतीय प्रयोग: IMD 07-05-2026 रौद्र संदर्भ + सूर्य-सिद्धान्त बीज-सहित 361.034651064 दिन का बृहस्पति-वर्ष',
+    status: 'north_indian_imd_anchored_surya_siddhanta_mean_jovian'
   };
 }
 function chaitraSamvatsaraBounds(jd,system){
