@@ -217,7 +217,7 @@ function traditionalCalendar(date, calculated, monthSystem = 'purnimanta') {
     samvatsara:samvatsaraInfo.name,
     northSamvatsara:samvatsaraInfo.name,
     southSamvatsara:southernSamvatsara,
-    southSamvatsaraSakaYear:String(sakaYear),
+    southSamvatsaraSakaYear:String(southernSakaYear),
     northSamvatsaraBasis:samvatsaraInfo.basis,
     samvatsaraBasis:samvatsaraInfo.basis,
     samvatsaraPeriod:{start:jdIso(samvatsaraInfo.start),end:jdIso(samvatsaraInfo.end)},
@@ -231,7 +231,7 @@ function traditionalCalendar(date, calculated, monthSystem = 'purnimanta') {
     adhikaMasa:adhika,
     lunationStart:jdIso(previousNewMoon),
     nextLunationStart:jdIso(nextNewMoon),
-    note:'चन्द्र मास अमावस्या-सीमा और सूर्य की राशि से निकाला गया है; अधिक मास की पहचान प्रारंभिक है। उत्तर भारतीय बृहस्पति-संवत्सर सूर्य-सिद्धान्त के बीज-सहित सूत्र और apparent मेष-संक्रान्ति से निकाला गया है। पर्व-व्रत/एकादशी निर्णय अभी प्रकाशित काशी-ऋषिकेश नियमों से पूर्णतः प्रमाणित नहीं है।'
+    note:'चन्द्र मास अमावस्या-सीमा और सूर्य की राशि से निकाला गया है; अधिक मास की पहचान प्रारंभिक है। उत्तर भारतीय संवत्सर IMD 07-05-2026 रौद्र संदर्भ और सूर्य-सिद्धान्त बीज-सहित औसत बृहस्पति-वर्ष से; दक्षिण भारतीय संवत्सर मेष-संक्रान्ति और शक-वर्ष से निकाला गया है। पर्व-व्रत/एकादशी निर्णय अभी प्रकाशित काशी-ऋषिकेश नियमों से पूर्णतः प्रमाणित नहीं है।'
   };
 }
 function dateShift(date, days) {
