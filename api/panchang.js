@@ -36,10 +36,30 @@ function localDateJd(date, hour=0){
 }
 function jdIso(jd){return new Date((jd-2440587.5)*86400000).toISOString();}
 function isVishti(index){return index>=1&&index<=56&&index%7===0;}
-function calculateBhadraAndVarjya(date,system){
+function calculateBhadraAndVarjya(date,system,angaIntervals){
+  if(angaIntervals && Array.isArray(angaIntervals.karana) && Array.isArray(angaIntervals.nakshatra)){
+    const start=localDateJd(date,0),end=start+1,bhadra=[],varjya=[];
+    for(const segment of angaIntervals.karana){
+      const n=segment.index;
+      if(isVishti(n) && segment.end>start && segment.start<end){
+        bhadra.push({name:'भद्रा (विष्टि करण)',start:jdIso(Math.max(segment.start,start)),end:jdIso(Math.min(segment.end,end))});
+      }
+    }
+    for(const segment of angaIntervals.nakshatra){
+      const n=segment.index,span=segment.end-segment.start;
+      if(n<0||n>=VARJYA_GHATI.length||span<=0)continue;
+      const vStart=segment.start+span*VARJYA_GHATI[n]/60;
+      const vEnd=segment.start+span*(VARJYA_GHATI[n]+4)/60;
+      if(vEnd>start&&vStart<end)varjya.push({
+        name:'वर्ज्य काल • '+NAKSHATRA_NAMES[n],
+        start:jdIso(Math.max(vStart,start)),end:jdIso(Math.min(vEnd,end)),
+        nakshatra:NAKSHATRA_NAMES[n]
+      });
+    }
+    return {bhadra,varjya,calculation:'Swiss Ephemeris anga boundaries'};
+  }
   const start=localDateJd(date,0),end=start+1;
   const bhadra=[],varjya=[];
-  // Walk exact Karana/Nakshatra transitions across the local civil day.
   let cursor=start;
   for(let guard=0;guard<12&&cursor<end;guard++){
     const ix=astronomy.limbIndices(cursor+1e-8,system);
@@ -61,7 +81,7 @@ function calculateBhadraAndVarjya(date,system){
     if(vEnd>start&&vStart<end)varjya.push({name:'वर्ज्य काल • '+NAKSHATRA_NAMES[n],start:jdIso(Math.max(vStart,start)),end:jdIso(Math.min(vEnd,end)),nakshatra:NAKSHATRA_NAMES[n]});
     cursor=boundary+1e-8;
   }
-  return {bhadra,varjya};
+  return {bhadra,varjya,calculation:'Meeus provisional fallback'};
 }
 const SAMVATSARA_NAMES=['प्रभव','विभव','शुक्ल','प्रमोद','प्रजापति','आङ्गिरस','श्रीमुख','भाव','युव','धाता','ईश्वर','बहुधान्य','प्रमाथी','विक्रम','वृष','चित्रभानु','स्वभानु','तारण','पार्थिव','व्यय','सर्वजित्','सर्वधारी','विरोधी','विकृति','खर','नन्दन','विजय','जय','मन्मथ','दुर्मुख','हेमलम्बी','विलम्बी','विकारी','शार्वरी','प्लव','शुभकृत्','शोभकृत्','क्रोधी','विश्वावसु','पराभव','प्लवंग','कीलक','सौम्य','साधारण','विरोधकृत्','परिधावी','प्रमादी','आनन्द','राक्षस','अनल','पिङ्गल','कालयुक्ति','सिद्धार्थी','रौद्र','दुर्मति','दुन्दुभि','रुधिरोद्गारी','रक्ताक्ष','क्रोधन','क्षय'];
 const RASHI_NAMES=['मेष','वृषभ','मिथुन','कर्क','सिंह','कन्या','तुला','वृश्चिक','धनु','मकर','कुम्भ','मीन'];
