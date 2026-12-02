@@ -197,84 +197,53 @@ function tithiIndexAt(intervals, instant) {
   return hit ? hit.index : null;
 }
 function calculateEkadashiObservance(date, latitude, longitude, tithiIntervals, nakshatraIntervals) {
-  if (!Array.isArray(tithiIntervals) || !tithiIntervals.length || !Array.isArray(nakshatraIntervals) || !nakshatraIntervals.length) {
-    return { status:'unavailable', note:'Swiss Ephemeris की तिथि/नक्षत्र सीमाएँ उपलब्ध नहीं; व्रत-निर्णय रोका गया।' };
+  if (!Array.isArray(tithiIntervals) || !tithiIntervals.length || !Array.isArray(nakshatraIntervals) || !nakshatraIntervals.length)
+    return {status:'unavailable',note:'स्विस एफेमेरिस की तिथि/नक्षत्र सीमाएँ उपलब्ध नहीं; व्रत-निर्णय रोका गया।'};
+  const indexAt=(intervals,instant)=>{const time=Date.parse(instant);const hit=intervals.find(x=>time>=Date.parse(x.start)&&time<Date.parse(x.end));return hit?hit.index:null;};
+  const days=[];
+  for(let offset=-2;offset<=2;offset++){
+    const localDate=dateShift(date,offset),solar=daily.calculate(localDate,{latitude,longitude,timezone:TZ_OFFSET});
+    if(!solar.sunrise)continue;
+    const sunrise=new Date(solar.sunrise),arunodaya=new Date(sunrise.getTime()-96*60000);
+    days.push({date:localDate,sunrise:solar.sunrise,arunodaya:arunodaya.toISOString(),
+      sunriseTithi:indexAt(tithiIntervals,solar.sunrise),arunodayaTithi:indexAt(tithiIntervals,arunodaya.toISOString()),
+      sunriseNakshatra:indexAt(nakshatraIntervals,solar.sunrise)});
   }
-  const indexAt = (intervals, instant) => {
-    const time = Date.parse(instant);
-    const hit = intervals.find(x => time >= Date.parse(x.start) && time < Date.parse(x.end));
-    return hit ? hit.index : null;
-  };
-  const days = [];
-  for (let offset=-2; offset<=2; offset++) {
-    const localDate = dateShift(date, offset);
-    const solar = daily.calculate(localDate, { latitude, longitude, timezone: TZ_OFFSET });
-    if (!solar.sunrise) continue;
-    const sunrise = new Date(solar.sunrise);
-    const arunodaya = new Date(sunrise.getTime() - 96*60000);
-    days.push({
-      date:localDate, sunrise:solar.sunrise, arunodaya:arunodaya.toISOString(),
-      sunriseTithi:indexAt(tithiIntervals,solar.sunrise),
-      arunodayaTithi:indexAt(tithiIntervals,arunodaya.toISOString()),
-      sunriseNakshatra:indexAt(nakshatraIntervals,solar.sunrise)
-    });
-  }
-  const ekadashi = [10,25], dvadashi = [11,26], trayodashi = [12,27];
-  const smartha = [], vaishnava = [], mahadvadashi = [];
-  const addMaha = (day,type,rule) => mahadvadashi.push({date:day.date,type,rule,fastOnDvadashi:true});
-  for (let i=0; i<days.length; i++) {
-    const day=days[i], previous=days[i-1], next=days[i+1], after=days[i+2];
-    if (ekadashi.includes(day.sunriseTithi) && (!previous || !ekadashi.includes(previous.sunriseTithi))) {
-      smartha.push({date:day.date,rule:'सूर्योदय में एकादशी (उदयव्यापिनी)'});
+  const ekadashi=[10,25],dvadashi=[11,26],trayodashi=[12,27],smartha=[],vaishnava=[],mahadvadashi=[];
+  const addMaha=(day,type,rule,fastingTithi)=>mahadvadashi.push({date:day.date,observanceDate:day.date,type,rule,fastingTithi,fastOnDvadashi:dvadashi.includes(day.sunriseTithi)});
+  for(let i=0;i<days.length;i++){
+    const day=days[i],previous=days[i-1],next=days[i+1],after=days[i+2];
+    if(ekadashi.includes(day.sunriseTithi)&&(!previous||!ekadashi.includes(previous.sunriseTithi)))smartha.push({date:day.date,rule:'सूर्योदय में एकादशी (उदयव्यापिनी)'});
+    if(ekadashi.includes(day.sunriseTithi)){
+      if(ekadashi.includes(day.arunodayaTithi))vaishnava.push({date:day.date,rule:'अरुणोदय-शुद्ध एकादशी'});
+      else if(next&&dvadashi.includes(next.sunriseTithi))vaishnava.push({date:next.date,rule:'अरुणोदय में दशमी-वेध; द्वादशी पर वैष्णव व्रत'});
     }
-    if (ekadashi.includes(day.sunriseTithi)) {
-      if (ekadashi.includes(day.arunodayaTithi)) {
-        vaishnava.push({date:day.date,rule:'अरुणोदय-शुद्ध एकादशी'});
-      } else if (next && dvadashi.includes(next.sunriseTithi)) {
-        vaishnava.push({date:next.date,rule:'अरुणोदय में दशमी-वेध; द्वादशी पर वैष्णव व्रत'});
-      }
-    }
-    // Tithi-based Mahadvadashi (Vaishnava calendar convention).
-    if (previous && ekadashi.includes(previous.sunriseTithi) && ekadashi.includes(day.sunriseTithi)) {
-      addMaha(day,'उन्मीलनी','एकादशी लगातार दो सूर्योदयों में व्याप्त; दूसरे दिन द्वादशी-व्रत।');
-    }
-    if (dvadashi.includes(day.sunriseTithi) && next && dvadashi.includes(next.sunriseTithi)) {
-      addMaha(day,'व्यञ्जुली','द्वादशी लगातार दो सूर्योदयों में व्याप्त; पहले द्वादशी-दिन व्रत।');
-    }
-    if (ekadashi.includes(day.sunriseTithi) && next && trayodashi.includes(next.sunriseTithi)) {
-      addMaha(day,'त्रिस्पृशा','एक सूर्योदय-दिन में एकादशी, द्वादशी और अगले सूर्योदय तक त्रयोदशी का स्पर्श।');
-    }
-    if (next && after && [14,29].includes(next.sunriseTithi) && next.sunriseTithi===after.sunriseTithi && dvadashi.includes(day.sunriseTithi)) {
-      addMaha(day,'पक्षवर्धिनी','आगामी पूर्णिमा/अमावस्या लगातार दो सूर्योदयों में; पूर्ववर्ती द्वादशी।');
-    }
-    // Nakshatra Mahadvadashi: bright-fortnight Dvadashi with the same
-    // qualifying nakshatra at two consecutive local sunrises.
-    if (day.sunriseTithi===11 && next && next.sunriseNakshatra===day.sunriseNakshatra) {
-      const nak=day.sunriseNakshatra;
-      const map={6:'जया',21:'विजया',3:'जयन्ती',7:'पापनाशिनी'};
-      if (map[nak]) addMaha(day,map[nak],'शुक्ल द्वादशी तथा '+['','', '', 'रोहिणी','','','पुनर्वसु','पुष्य'][nak]+' नक्षत्र लगातार दो सूर्योदयों पर।');
+    // GCal/Vaishnava sunrise-sequence definitions for tithi Mahadvadashi.
+    if(previous&&ekadashi.includes(previous.sunriseTithi)&&ekadashi.includes(day.sunriseTithi))
+      addMaha(day,'उन्मीलनी','एकादशी लगातार दो सूर्योदयों में; दूसरे सूर्योदय-दिन उपवास।','एकादशी');
+    if(dvadashi.includes(day.sunriseTithi)&&next&&dvadashi.includes(next.sunriseTithi))
+      addMaha(day,'व्यञ्जुली','द्वादशी लगातार दो सूर्योदयों में; पहले द्वादशी-दिन उपवास।','द्वादशी');
+    if(ekadashi.includes(day.sunriseTithi)&&next&&trayodashi.includes(next.sunriseTithi)&&ekadashi.includes(day.arunodayaTithi))
+      addMaha(day,'त्रिस्पृशा','एकादशी सूर्योदय में तथा अगले सूर्योदय तक त्रयोदशी; अरुणोदय में दशमी-वेध नहीं।','एकादशी');
+    if(next&&after&&[14,29].includes(next.sunriseTithi)&&next.sunriseTithi===after.sunriseTithi&&dvadashi.includes(day.sunriseTithi))
+      addMaha(day,'पक्षवर्धिनी','आगामी पूर्णिमा/अमावस्या लगातार दो सूर्योदयों में; पूर्ववर्ती द्वादशी पर उपवास।','द्वादशी');
+    // Nakshatra Mahadvadashi: bright Dvadashi with the same qualifying
+    // nakshatra at two consecutive local sunrises.
+    if(day.sunriseTithi===11&&next&&next.sunriseNakshatra===day.sunriseNakshatra){
+      const map={6:['जया','पुनर्वसु'],21:['विजया','श्रवण'],3:['जयन्ती','रोहिणी'],7:['पापनाशिनी','पुष्य']},match=map[day.sunriseNakshatra];
+      if(match)addMaha(day,match[0],'शुक्ल द्वादशी तथा '+match[1]+' नक्षत्र लगातार दो सूर्योदयों पर।','द्वादशी');
     }
   }
-  const unique = list => list.filter((item,index) => list.findIndex(x=>x.date===item.date&&x.type===item.type)===index);
-  const maha=unique(mahadvadashi);
-  // A Mahadvadashi takes precedence over the ordinary Ekadashi date in
-  // Vaishnava observance; do not silently replace the Smarta date.
-  const mahaDates=new Set(maha.map(x=>x.date));
+  const unique=list=>list.filter((item,index)=>list.findIndex(x=>x.date===item.date&&x.type===item.type)===index);
+  const maha=unique(mahadvadashi),mahaDates=new Set(maha.map(x=>x.date));
   const vaishnavaFinal=vaishnava.filter(x=>!mahaDates.has(x.date));
-  for (const item of maha) vaishnavaFinal.push({date:item.date,rule:item.type+' महाद्वादशी; वैष्णव उपवास'});
-  return {
-    status:'calculated',
-    arunodayaMinutes:96,
-    smartha,
-    vaishnava:vaishnavaFinal,
+  for(const item of maha)vaishnavaFinal.push({date:item.date,rule:item.type+' महाद्वादशी; वैष्णव उपवास',type:item.type,fastingTithi:item.fastingTithi});
+  return {status:'calculated',arunodayaMinutes:96,smartha,vaishnava:vaishnavaFinal.sort((a,b)=>a.date.localeCompare(b.date)),
     mahadvadashi:{status:'calculated',items:maha,types:['उन्मीलनी','व्यञ्जुली','त्रिस्पृशा','पक्षवर्धिनी','जया','विजया','जयन्ती','पापनाशिनी']},
-    days,
-    method:'Swiss Ephemeris tithi/nakshatra boundaries + location-specific sunrise + 96-minute Arunodaya',
-    convention:'Vaishnava/Gaudiya Mahadvadashi criteria; regional Smarta and sampradaya variations may differ.',
-    limitation:'यह खगोलीय तिथि-नक्षत्र संयोजन का नियम-आधारित निर्णय है; प्रकाशित स्थानीय पंचांग/सम्प्रदाय से स्वतंत्र मिलान आवश्यक है।'
-  };
+    days,method:'Swiss Ephemeris tithi/nakshatra boundaries + location-specific sunrise + 96-minute Arunodaya',
+    convention:'GCal/Vaishnava sunrise-sequence criteria; regional Smarta and sampradaya variations may differ.',
+    limitation:'यह नियम-आधारित खगोलीय गणना है; अंतिम धार्मिक उपयोग से पहले स्थानीय प्रकाशित पंचांग और परंपरा से तिथि-मिलान करें।'};
 }
-
 function formatRange(value) {
   return value && value.start && value.end
     ? formatTime(value.start) + ' – ' + formatTime(value.end)
