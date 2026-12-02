@@ -4166,11 +4166,11 @@ document.addEventListener('toggle',function(event){
       const d=result.data||{},t=result.traditional||{};
       const ek=d.ekadashi||{};
       const dateLabel=v=>{if(!v)return '';const [yy,mm,dd]=v.split('-').map(Number);return new Intl.DateTimeFormat('hi-IN',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(Date.UTC(yy,mm-1,dd)));};
-      const writeDates=items=>items?.length?items.map(x=>dateLabel(x.date)+(x.rule?' — '+x.rule:'')).join('\\n'):'आस-पास की गणना-अवधि में कोई एकादशी तिथि नहीं।';
+      const writeDates=items=>items?.length?items.map(x=>dateLabel(x.date)+(x.rule?' — '+x.rule:'')).join('\n'):'आस-पास की गणना-अवधि में कोई एकादशी तिथि नहीं।';
       set('panchang-ekadashi-smarta',writeDates(ek.smartha));
       set('panchang-ekadashi-vaishnava',writeDates(ek.vaishnava));
       const mahaItems=ek.mahadvadashi?.items||[];
-      set('panchang-ekadashi-maha',mahaItems.length?mahaItems.map(x=>dateLabel(x.date)+' — '+x.type+' ('+x.fastingTithi+') : '+x.rule).join('\\n'):'इस गणना-अवधि में महाद्वादशी योग नहीं।');
+      set('panchang-ekadashi-maha',mahaItems.length?mahaItems.map(x=>dateLabel(x.date)+' — '+x.type+' ('+x.fastingTithi+') : '+x.rule).join('\n'):'इस गणना-अवधि में महाद्वादशी योग नहीं।');
       [['panchang-detail-tithi',d.tithi],['panchang-detail-vara',d.vara],['panchang-detail-nakshatra',d.nakshatra],['panchang-detail-yoga',d.yoga],['panchang-detail-karana',d.karana]].forEach(([id,value])=>set(id,value));
       Object.keys(ids).forEach(k=>{if(['sunrise','sunset','moonrise','moonset'].includes(k))set(ids[k],time(d[k]));else set(ids[k],d[k]);});
       set('panchang-samvat',t.vikramSamvat);set('panchang-samvatsara',t.samvatsara);
