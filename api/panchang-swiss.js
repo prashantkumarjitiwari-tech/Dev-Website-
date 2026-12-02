@@ -140,6 +140,26 @@ function annualGrahaTransits(swe, startJd, endJd, offset, Body, Flag) {
   return events.sort((a, b) => a.jd - b.jd).map(({ jd, ...event }) => event);
 }
 
+
+function dailyAngaIntervals(swe, dateText, offset, Body, Flag) {
+  const start = localMidnightJd(swe, dateText, offset);
+  const end = start + 1;
+  const result = { karana: [], nakshatra: [] };
+  for (const key of Object.keys(result)) {
+    let cursor = start;
+    for (let guard = 0; guard < 8 && cursor < end; guard++) {
+      const sample = Math.min(end - 1e-8, cursor + 1e-8);
+      const index = indices(swe, sample, Body, Flag)[key];
+      const boundary = nextBoundary(swe, sample, key, Body, Flag);
+      const stop = boundary === null ? end : Math.min(end, boundary);
+      if (stop <= cursor) break;
+      result[key].push({ index, start: cursor, end: stop });
+      cursor = stop + 1e-8;
+    }
+  }
+  return result;
+}
+
 function karanaName(n) {
   if (n === 0) return 'किंस्तुघ्न';
   if (n >= 57) return ['शकुनि','चतुष्पद','नाग'][n - 57] || 'नाग';
@@ -243,9 +263,9 @@ async function calculate(input = {}) {
 
     const models = [...new Set(grahas.map(g => g.ephemeris))];
     const riseSet = riseSetForLocalDate(swe, dateText, latitude, longitude, offset, Body, RiseTransit);
-    const annualStart = localMidnightJd(swe, y + '-01-01', offset);
-    const annualEnd = localMidnightJd(swe, (y + 1) + '-01-01', offset);
-    const cacheKey = [y, offset, ayanamshaSystem].join('|');
+    const annualStart = Number.isFinite(input.transitStartJd) ? input.transitStartJd : localMidnightJd(swe, y + '-01-01', offset);
+    const annualEnd = Number.isFinite(input.transitEndJd) ? input.transitEndJd : localMidnightJd(swe, (y + 1) + '-01-01', offset);
+    const cacheKey = [annualStart.toFixed(5), annualEnd.toFixed(5), offset, ayanamshaSystem].join('|');
     let annualTransits = annualTransitCache.get(cacheKey);
     if (!annualTransits) {
       annualTransits = annualGrahaTransits(swe, annualStart, annualEnd, offset, Body, Flag);
@@ -266,7 +286,7 @@ async function calculate(input = {}) {
         sun: { tropicalLongitude: Number(norm(tropicalSun.longitude).toFixed(8)), siderealLongitude: Number(norm(sidereal.sun).toFixed(8)) },
         moon: { tropicalLongitude: Number(norm(tropicalMoon.longitude).toFixed(8)), siderealLongitude: Number(norm(sidereal.moon).toFixed(8)) }
       },
-      limbs, grahas, kundali, endsAt, riseSet, annualTransits, nextEvents,
+      limbs, grahas, kundali, endsAt, riseSet, annualTransits, nextEvents, angaIntervals,
       ephemerisModels: models,
       accuracyNotice: models.every(x => x === 'swiss')
         ? 'तिथि, नक्षत्र, योग, करण, ग्रह-स्थिति, लग्न, सूर्योदय/सूर्यास्त, चन्द्रोदय/चन्द्रास्त और वार्षिक ग्रह-प्रवेश Swiss Ephemeris से निकाले गए हैं। प्रकाशित काशी/ऋषिकेश पंचांग से पर्व-निर्णय और स्थानीय नियमों का स्वतंत्र मिलान अभी शेष है।'
