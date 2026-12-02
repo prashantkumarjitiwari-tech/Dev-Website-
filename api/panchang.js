@@ -170,11 +170,21 @@ function traditionalCalendar(date, calculated) {
   const adhika=solarSign===nextSolarSign;
   const vikramSamvat=year+((monthIndex===11&&month<=3)?56:57);
   const samvatsaraInfo=northIndianSamvatsara(jd);
+  // दक्षिण भारतीय 60-वर्षीय चांद्र-सौर गणना: शक वर्ष + 11,
+  // शेषफल 0-आधारित सूची-सूचक है (शक 1948 = पराभव).
+  // नया नाम चैत्र शुक्ल प्रतिपदा/उगादि से लागू होता है.
+  const sakaYear=year-((monthIndex===11&&month<=3)?79:78);
+  const southernSamvatsaraIndex=((sakaYear+11)%60+60)%60;
+  const southernSamvatsara=SAMVATSARA_NAMES[southernSamvatsaraIndex];
   const ritu=['वसन्त','वसन्त','ग्रीष्म','ग्रीष्म','वर्षा','वर्षा','शरद्','शरद्','हेमन्त','हेमन्त','शिशिर','शिशिर'][monthIndex];
   const ayana=(siderealSolarSign(jd,system)>=9||siderealSolarSign(jd,system)<=2)?'उत्तरायण':'दक्षिणायन';
   return {
     vikramSamvat:String(vikramSamvat),
     samvatsara:samvatsaraInfo.name,
+    northSamvatsara:samvatsaraInfo.name,
+    southSamvatsara:southernSamvatsara,
+    southSamvatsaraSakaYear:String(sakaYear),
+    northSamvatsaraBasis:samvatsaraInfo.basis,
     samvatsaraBasis:samvatsaraInfo.basis,
     samvatsaraPeriod:{start:jdIso(samvatsaraInfo.start),end:jdIso(samvatsaraInfo.end)},
     samvatsaraStatus:samvatsaraInfo.status,
