@@ -6,7 +6,7 @@ const cache = new Map();
 let lastRequestAt = 0;
 
 function normalize(items, q, provider) {
-  return (items || []).map(x => {
+  const normalized = (items || []).map(x => {
     let name, state, lat, lon, country;
     if (provider === 'photon') {
       const p = x.properties || {};
@@ -34,6 +34,12 @@ function normalize(items, q, provider) {
     .filter(x => Number.isFinite(x.latitude) && Number.isFinite(x.longitude) &&
       x.latitude >= 6 && x.latitude <= 38 && x.longitude >= 68 && x.longitude <= 98)
     .map(({ country, ...x }) => x);
+  const unique = new Map();
+  for (const place of normalized) {
+    const key = place.latitude.toFixed(4) + ',' + place.longitude.toFixed(4);
+    if (!unique.has(key)) unique.set(key, place);
+  }
+  return [...unique.values()].slice(0, 8);
 }
 
 async function fetchJson(url, headers = {}) {
@@ -65,6 +71,7 @@ module.exports = async (req, res) => {
 
     let results = [];
     let firstError;
+    let fallbackError;
     // Primary: OSM Nominatim.
     try {
       const url = new URL('https://nominatim.openstreetmap.org/search');
@@ -92,8 +99,13 @@ module.exports = async (req, res) => {
         const raw = await fetchJson(url, { 'User-Agent': 'DevTiwariPanchang/1.1' });
         results = normalize(raw.features, q, 'photon');
       } catch (e) {
+        fallbackError = e;
         if (!firstError) firstError = e;
       }
+    }
+
+    if (!results.length && firstError && fallbackError) {
+      return res.status(503).json({ error: 'स्थान खोज सेवा से संपर्क नहीं हो पा रहा। थोड़ी देर बाद पुनः प्रयास करें।' });
     }
 
     cache.set(key, { results, expires: Date.now() + 6 * 60 * 60 * 1000 });
