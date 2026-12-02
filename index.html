@@ -4033,7 +4033,7 @@ document.addEventListener('toggle',function(event){
       root.append(caption);
     }
     if(!Array.isArray(events)||!events.length){const empty=document.createElement('p');empty.textContent='इस संवत्सर के गोचर समय उपलब्ध नहीं हैं।';root.append(empty);return;}
-    events.forEach(ev=>{
+    events.filter(ev=>!/(चन्द्र|चंद्र|चन्द्रमा|चंद्रमा|moon)/i.test(String(ev.name||''))).forEach(ev=>{
       const row=document.createElement('div');row.className='panchang-transit-row';
       const label=document.createElement('b');label.textContent=ev.name+' : '+ev.from+' → '+ev.to;
       const dt=new Date(ev.at),when=document.createElement('span');when.className='panchang-transit-time';
@@ -4235,6 +4235,16 @@ document.addEventListener('toggle',function(event){
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&lastLoadedDate!==currentISTDateKey())load();});
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',load,{once:true});else load();
   scheduleMidnightRefresh();
+  function updateLivePanchangClock(){
+    const el=document.getElementById('panchang-live-clock');
+    if(!el)return;
+    el.textContent=new Intl.DateTimeFormat('hi-IN',{
+      timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true
+    }).format(new Date());
+  }
+  updateLivePanchangClock();
+  setInterval(updateLivePanchangClock,1000);
+  /* Re-fetch astronomical Panchang values periodically; the clock itself never waits for this request. */
   setInterval(()=>{if(!document.hidden)load();},60000);
 })();
 </script>
