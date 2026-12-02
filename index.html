@@ -1112,7 +1112,7 @@
       <div class="panchang-sankalp-heading">आज का संकल्प एवं काल-विवरण</div>
       <div class="panchang-essentials-grid">
         <div><small>विक्रम संवत</small><strong id="panchang-top-samvat">—</strong></div>
-        <div><small>संवत्सर</small><strong id="panchang-top-samvatsara">—</strong></div>
+        <div><small>उत्तर भारतीय संवत्सर</small><strong id="panchang-top-samvatsara">—</strong></div><div><small>दक्षिण भारतीय संवत्सर</small><strong id="panchang-top-south-samvatsara">—</strong></div>
         <div><small>अयन</small><strong id="panchang-top-ayana">—</strong></div>
         <div><small>ऋतु</small><strong id="panchang-top-ritu">—</strong></div>
         <div><small>मास</small><strong id="panchang-top-month">—</strong></div>
@@ -1190,7 +1190,7 @@
         <summary><span class="panchang-topic-icon">📅</span><span class="panchang-topic-copy"><b>विक्रम संवत एवं हिन्दू कालगणना</b><small>संवत्सर, अयन, ऋतु, मास और पक्ष</small></span><i class="fa-solid fa-chevron-down panchang-chevron"></i></summary>
         <div class="panchang-topic-body"><div class="panchang-detail-grid">
           <div class="panchang-detail-item"><b>विक्रम संवत</b><span id="panchang-samvat">—</span></div>
-          <div class="panchang-detail-item"><b>संवत्सर</b><span id="panchang-samvatsara">—</span></div>
+          <div class="panchang-detail-item"><b>उत्तर भारतीय बृहस्पति संवत्सर</b><span id="panchang-samvatsara">—</span></div><div class="panchang-detail-item"><b>दक्षिण भारतीय शक-चांद्र-सौर संवत्सर</b><span id="panchang-south-samvatsara">—</span></div>
           <div class="panchang-detail-item"><b>अयन</b><span id="panchang-ayana">—</span></div>
           <div class="panchang-detail-item"><b>ऋतु</b><span id="panchang-ritu">—</span></div>
           <div class="panchang-detail-item"><b>चन्द्र मास</b><span id="panchang-month">—</span></div>
@@ -4169,12 +4169,12 @@ document.addEventListener('toggle',function(event){
       set('panchang-ekadashi-maha',mahaItems.length?mahaItems.map(x=>dateLabel(x.date)+' — '+x.type+' ('+x.fastingTithi+') : '+x.rule).join('\n'):'इस गणना-अवधि में महाद्वादशी योग नहीं।');
       [['panchang-detail-tithi',d.tithi],['panchang-detail-vara',d.vara],['panchang-detail-nakshatra',d.nakshatra],['panchang-detail-yoga',d.yoga],['panchang-detail-karana',d.karana]].forEach(([id,value])=>set(id,value));
       Object.keys(ids).forEach(k=>{if(['sunrise','sunset','moonrise','moonset'].includes(k))set(ids[k],time(d[k]));else set(ids[k],d[k]);});
-      set('panchang-samvat',t.vikramSamvat);set('panchang-samvatsara',t.samvatsara);
+      set('panchang-samvat',t.vikramSamvat);set('panchang-samvatsara',t.northSamvatsara||t.samvatsara);set('panchang-south-samvatsara',(t.southSamvatsara||'—')+' (शक '+(t.southSamvatsaraSakaYear||'—')+')');
       set('panchang-ayana',t.ayana);set('panchang-ritu',t.ritu);set('panchang-month',t.lunarMonth);
       set('panchang-paksha',t.paksha||((d.tithi||'').match(/शुक्ल पक्ष|कृष्ण पक्ष/)||[])[0]);
       set('panchang-festival',t.festival);
       const topMap=[
-        ['panchang-top-samvat',t.vikramSamvat],['panchang-top-samvatsara',t.samvatsara],
+        ['panchang-top-samvat',t.vikramSamvat],['panchang-top-samvatsara',t.northSamvatsara||t.samvatsara],['panchang-top-south-samvatsara',t.southSamvatsara||'—'],
         ['panchang-top-ayana',t.ayana],['panchang-top-ritu',t.ritu],
         ['panchang-top-month',t.lunarMonth],['panchang-top-paksha',t.paksha||((d.tithi||'').match(/शुक्ल पक्ष|कृष्ण पक्ष/)||[])[0]],
         ['panchang-top-tithi',d.tithi],['panchang-top-vara',d.vara],
