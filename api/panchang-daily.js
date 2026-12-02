@@ -46,7 +46,7 @@ function calculate(date, solarTimes = {}) {
   const latitude=Number.isFinite(Number(solarTimes.latitude))?Number(solarTimes.latitude):LAT;
   const longitude=Number.isFinite(Number(solarTimes.longitude))?Number(solarTimes.longitude):LON;
   const offset=Number.isFinite(Number(solarTimes.timezone))?Number(solarTimes.timezone):OFFSET;
-  if(!Number.isFinite(latitude)||latitude<6||latitude>38||!Number.isFinite(longitude)||longitude<68||longitude>98||!Number.isFinite(offset)||offset!==5.5) {
+  if(!Number.isFinite(latitude)||latitude<6||latitude>38.5||!Number.isFinite(longitude)||longitude<68||longitude>98.5||!Number.isFinite(offset)||offset!==5.5) {
     throw new Error('भारत के भीतर मान्य स्थान निर्देशांक आवश्यक हैं।');
   }
   const sunrise=solarTimes.sunrise || solarEvent(date,true,latitude,longitude,offset), sunset=solarTimes.sunset || solarEvent(date,false,latitude,longitude,offset);
