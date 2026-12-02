@@ -4,8 +4,6 @@
 // Swiss Ephemeris is isolated per request because its sidereal mode and
 // ephemeris path are instance state. The 1800-2399 data files are bundled
 // by @kuntay/swisseph-data; outside that range the library reports Moshier.
-const fs = require('fs');
-
 const DEG = Math.PI / 180;
 const annualTransitCache = new Map();
 const norm = x => ((x % 360) + 360) % 360;
@@ -257,18 +255,27 @@ function karanaName(n) {
   return KARANAS[(n - 1) % 7];
 }
 
-async function createEngine(ayanamsha = 'lahiri') {
+async function createEngine(ayanamsha = 'lahiri', year = new Date().getUTCFullYear()) {
   const lib = await import('@kuntay/swisseph');
-  const { createSwissEph, Body, Flag, Ayanamsa, RiseTransit } = lib;
-  const files = {};
-  // The companion data package covers 1800-2399 CE.
-  files['sepl_18.se1'] = new Uint8Array(fs.readFileSync(require.resolve('@kuntay/swisseph-data/sepl_18.se1')));
-  files['semo_18.se1'] = new Uint8Array(fs.readFileSync(require.resolve('@kuntay/swisseph-data/semo_18.se1')));
-  const swe = await createSwissEph({ files });
-  const siderealMode = ayanamsha === 'raman' ? Ayanamsa.Raman
-    : ayanamsha === 'kp' ? Ayanamsa.KrishnamurtiVp291 : Ayanamsa.Lahiri;
-  swe.setSiderealMode(siderealMode);
-  return { swe, Body, Flag, RiseTransit, version: swe.version };
+  const { createSwissEph, Body, Flag, Ayanamsa, RiseTransit, FetchEphemeris } = lib;
+  // Load the exact year chunk through the package's supported loader. This
+  // avoids fragile package-subpath require.resolve() calls that fail under
+  // Node package exports/Vercel's bundled runtime.
+  const swe = await createSwissEph();
+  try {
+    const source = new FetchEphemeris();
+    const loaded = await swe.loadEphemeris(source, { fromYear: year, toYear: year });
+    if (loaded.missing && loaded.missing.length) {
+      throw new Error('Swiss Ephemeris data files missing: ' + loaded.missing.join(', '));
+    }
+    const siderealMode = ayanamsha === 'raman' ? Ayanamsa.Raman
+      : ayanamsha === 'kp' ? Ayanamsa.KrishnamurtiVp291 : Ayanamsa.Lahiri;
+    swe.setSiderealMode(siderealMode);
+    return { swe, Body, Flag, RiseTransit, version: swe.version };
+  } catch (error) {
+    swe.dispose();
+    throw error;
+  }
 }
 
 async function calculate(input = {}) {
@@ -283,7 +290,7 @@ async function calculate(input = {}) {
   if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 || !Number.isFinite(longitude) || longitude < -180 || longitude > 180) throw new Error('अमान्य स्थान निर्देशांक।');
   const utc = new Date(Date.UTC(y, m - 1, d, hh, mm, ss) - offset * 3600000);
   const ayanamshaSystem = String(input.ayanamsha || 'lahiri').toLowerCase();
-  const { swe, Body, Flag, RiseTransit, version } = await createEngine(ayanamshaSystem);
+  const { swe, Body, Flag, RiseTransit, version } = await createEngine(ayanamshaSystem, y);
   try {
     const jd = swe.julianDay(
       utc.getUTCFullYear(), utc.getUTCMonth() + 1, utc.getUTCDate(),
