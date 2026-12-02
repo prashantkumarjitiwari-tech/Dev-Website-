@@ -1,9 +1,8 @@
 'use strict';
 
-// India-only place search. Geocoding resolves place names; all Panchang
-// calculations continue to run locally through the Panchang engine.
+// India-only place search. Panchang calculations themselves remain local.
 const cache = new Map();
-let lastRequestAt = 0;
+let lastNominatimAt = 0;
 
 function normalize(items, q, provider) {
   const normalized = (items || []).map(x => {
@@ -11,8 +10,8 @@ function normalize(items, q, provider) {
     if (provider === 'photon') {
       const p = x.properties || {};
       name = p.city || p.town || p.village || p.name || p.county || q;
-      state = p.state || '';
-      country = p.country || '';
+      state = p.state || p.district || '';
+      country = p.countrycode || p.country || '';
       lon = Number(x.geometry?.coordinates?.[0]);
       lat = Number(x.geometry?.coordinates?.[1]);
     } else {
@@ -28,11 +27,12 @@ function normalize(items, q, provider) {
       latitude: lat,
       longitude: lon,
       timezone: 'Asia/Kolkata',
-      country
+      country: String(country).toLowerCase()
     };
-  }).filter(x => x.country.toLowerCase() === 'in' || x.country.toLowerCase() === 'india')
+  }).filter(x => x.country === 'in' || x.country === 'india')
+    // India mainland and island territories, with a broad geographic sanity check.
     .filter(x => Number.isFinite(x.latitude) && Number.isFinite(x.longitude) &&
-      x.latitude >= 6 && x.latitude <= 38 && x.longitude >= 68 && x.longitude <= 98)
+      x.latitude >= 6 && x.latitude <= 38.5 && x.longitude >= 68 && x.longitude <= 98.5)
     .map(({ country, ...x }) => x);
   const unique = new Map();
   for (const place of normalized) {
@@ -42,9 +42,9 @@ function normalize(items, q, provider) {
   return [...unique.values()].slice(0, 8);
 }
 
-async function fetchJson(url, headers = {}) {
+async function fetchJson(url, headers = {}, timeoutMs = 12000) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 9000);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(url, { headers, signal: controller.signal });
     if (!response.ok) throw new Error('Geocoder HTTP ' + response.status);
@@ -57,61 +57,67 @@ async function fetchJson(url, headers = {}) {
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=3600');
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
-  const q = String(req.query?.q || '').trim();
+  const q = String(req.query?.q || '').trim().replace(/\\s+/g, ' ');
   if (q.length < 2 || q.length > 100) return res.status(400).json({ error: 'कम से कम 2 अक्षरों का स्थान लिखें।' });
 
   const key = q.toLocaleLowerCase('hi-IN');
   const cached = cache.get(key);
   if (cached && cached.expires > Date.now()) return res.status(200).json({ results: cached.results });
 
+  let photonError = null;
+  let nominatimError = null;
   try {
-    const wait = Math.max(0, 1100 - (Date.now() - lastRequestAt));
-    if (wait) await new Promise(resolve => setTimeout(resolve, wait));
-    lastRequestAt = Date.now();
-
+    // Photon first: avoids making every visitor's first query hit Nominatim's
+    // strict public rate limit. Coordinates are still country-filtered below.
     let results = [];
-    let firstError;
-    let fallbackError;
-    // Primary: OSM Nominatim.
     try {
-      const url = new URL('https://nominatim.openstreetmap.org/search');
+      const url = new URL('https://photon.komoot.io/api/');
       url.searchParams.set('q', q + ', India');
-      url.searchParams.set('countrycodes', 'in');
-      url.searchParams.set('format', 'jsonv2');
-      url.searchParams.set('addressdetails', '1');
-      url.searchParams.set('limit', '8');
+      url.searchParams.set('limit', '12');
+      url.searchParams.set('lang', 'en');
       const raw = await fetchJson(url, {
-        'User-Agent': 'DevTiwariPanchang/1.1 (India location lookup)',
-        'Accept-Language': 'hi,en'
+        'User-Agent': 'DevTiwariPanchang/1.2 (India place search)',
+        'Accept': 'application/geo+json, application/json'
       });
-      results = normalize(raw, q, 'nominatim');
-    } catch (e) {
-      firstError = e;
+      results = normalize(raw.features, q, 'photon');
+    } catch (error) {
+      photonError = error;
     }
 
-    // Fallback: Photon, useful if Nominatim is rate-limited or unavailable.
+    // Nominatim fallback for places Photon cannot resolve.
     if (!results.length) {
       try {
-        const url = new URL('https://photon.komoot.io/api/');
+        const wait = Math.max(0, 1100 - (Date.now() - lastNominatimAt));
+        if (wait) await new Promise(resolve => setTimeout(resolve, wait));
+        lastNominatimAt = Date.now();
+        const url = new URL('https://nominatim.openstreetmap.org/search');
         url.searchParams.set('q', q + ', India');
+        url.searchParams.set('countrycodes', 'in');
+        url.searchParams.set('format', 'jsonv2');
+        url.searchParams.set('addressdetails', '1');
         url.searchParams.set('limit', '10');
-        url.searchParams.set('lang', 'en');
-        const raw = await fetchJson(url, { 'User-Agent': 'DevTiwariPanchang/1.1' });
-        results = normalize(raw.features, q, 'photon');
-      } catch (e) {
-        fallbackError = e;
-        if (!firstError) firstError = e;
+        const raw = await fetchJson(url, {
+          'User-Agent': 'DevTiwariPanchang/1.2 (India location lookup)',
+          'Accept-Language': 'hi,en',
+          'Accept': 'application/json'
+        });
+        results = normalize(raw, q, 'nominatim');
+      } catch (error) {
+        nominatimError = error;
       }
     }
 
-    if (!results.length && firstError && fallbackError) {
-      return res.status(503).json({ error: 'स्थान खोज सेवा से संपर्क नहीं हो पा रहा। थोड़ी देर बाद पुनः प्रयास करें।' });
+    if (!results.length && photonError && nominatimError) {
+      return res.status(503).json({
+        error: 'दोनों स्थान-खोज सेवाएँ इस समय उपलब्ध नहीं हैं। इंटरनेट कनेक्शन जाँचकर थोड़ी देर बाद प्रयास करें।',
+        retryable: true
+      });
     }
 
     cache.set(key, { results, expires: Date.now() + 6 * 60 * 60 * 1000 });
     if (cache.size > 250) cache.delete(cache.keys().next().value);
     return res.status(200).json({ results });
   } catch (error) {
-    return res.status(503).json({ error: 'स्थान खोज सेवा से संपर्क नहीं हो पा रहा। थोड़ी देर बाद पुनः प्रयास करें।' });
+    return res.status(503).json({ error: 'स्थान खोज सेवा से संपर्क नहीं हो पा रहा। थोड़ी देर बाद पुनः प्रयास करें।', retryable: true });
   }
 };
