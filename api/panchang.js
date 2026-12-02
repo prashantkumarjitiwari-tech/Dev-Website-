@@ -132,8 +132,8 @@ function northIndianSamvatsara(jd) {
     index,
     start,
     end: start + JOVIAN_YEAR_DAYS,
-    basis: 'उत्तर भारतीय बृहस्पति-संवत्सर; 21-04-2026 15:53 IST प्रकाशित संदर्भ से calibrated mean Jovian year',
-    status: 'published_reference_calibrated'
+    basis: 'उत्तर भारतीय बृहस्पति-संवत्सर; एक प्रकाशित संदर्भ-बिंदु और औसत बृहस्पति-वर्ष पर आधारित अस्थायी अनुमान; स्वतंत्र पंचांग-मिलान शेष',
+    status: 'provisional_single_reference_anchor_not_independently_validated'
   };
 }
 function chaitraSamvatsaraBounds(jd,system){
