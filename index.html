@@ -4326,14 +4326,31 @@ a{color:#3979b8}
 .hero h1,.hero h2,.hero h3,.hero p,.hero .intro-lead{color:#fff!important;text-shadow:0 1px 4px rgba(0,0,0,.35)}
 @media(max-width:768px){header,nav{background:linear-gradient(110deg,#4b86bd,#76a9d5)!important}}
 
-/* Keep every label readable on dark/colored panels */
-.dark, .dark-theme, [data-theme="dark"],
-[style*="background:#"],[style*="background: #"],
-[style*="background-color:#"],[style*="background-color: #"]{color:#fff}
-.dark *, .dark-theme *, [data-theme="dark"] *,
-.dark h1,.dark h2,.dark h3,.dark h4,.dark p,.dark li,.dark span,.dark label,
-.dark-theme h1,.dark-theme h2,.dark-theme h3,.dark-theme h4,.dark-theme p,.dark-theme li,.dark-theme span,.dark-theme label,
-[data-theme="dark"] h1,[data-theme="dark"] h2,[data-theme="dark"] h3,[data-theme="dark"] h4,[data-theme="dark"] p,[data-theme="dark"] li,[data-theme="dark"] span,[data-theme="dark"] label{color:#fff!important}
+
+/* Consistent high-contrast text across light and dark components */
+body,main,section,article,.content-section{color:#293d52!important}
+p,li,label,small,.muted,.description,.subtitle{color:#344b63}
+a{color:#286aa8}
+a:hover{color:#174d82}
+input,select,textarea{color:#263b52!important}
+input::placeholder,textarea::placeholder{color:#71849a!important;opacity:1}
+/* Dark surfaces retain white text */
+.dropdown-menu,.dropdown-menu ul,.dropdown-menu li,
+#drive-pdf-list .drive-pdf-item,.menu-dots-btn,
+.btn-orange,.btn-blue,.btn-green,.btn-purple{
+ color:#fff!important
+}
+.dropdown-menu *,#drive-pdf-list .drive-pdf-item *,
+.menu-dots-btn,.btn-orange,.btn-blue,.btn-green,.btn-purple{
+ color:#fff!important
+}
+.dropdown-menu a,.dropdown-menu button{color:#fff!important}
+#drive-pdf-list .drive-pdf-item p,
+#drive-pdf-list .drive-pdf-item span,
+#drive-pdf-list .drive-pdf-item h2,
+#drive-pdf-list .drive-pdf-item h3{color:#fff!important}
+footer,footer *{color:#fff!important}
+header,nav,header *,nav *,footer *{text-shadow:none}
 </style>
 
 </body>
