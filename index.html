@@ -1239,15 +1239,20 @@
         <h2 id="katha-title">कथा-सागर</h2>
         <p>भारतीय संस्कृति, जीवन-मूल्यों और मानवीय संवेदनाओं से जुड़ी प्रेरक कथाओं का साहित्यिक कोना।</p>
       </div>
-      <article class="katha-feature">
-        <div class="katha-mark"><i class="fa-solid fa-book-open"></i></div>
-        <div class="katha-feature-copy">
-          <span class="katha-category">प्रेरक लघुकथा</span>
-          <h3>दीपक और आँधी</h3>
-          <p>एक छोटे-से दीपक ने अँधेरी रात में अपना प्रकाश जलाए रखा। आँधी बार-बार उसे बुझाने आई, पर दीपक हर बार फिर जल उठा। पास खड़े यात्री ने पूछा—“तुम इतनी छोटी लौ होकर भी हार क्यों नहीं मानते?” दीपक मानो कह उठा—“मेरा काम अँधेरे से लड़ना नहीं, अपने हिस्से का प्रकाश देना है।”</p>
-          <p class="katha-moral"><strong>संदेश:</strong> परिस्थितियाँ कैसी भी हों, अपने कर्तव्य और सद्भाव का प्रकाश बनाए रखें।</p>
-        </div>
-      </article>
+      <details class="katha-item">
+        <summary><span class="katha-category">प्रेरक लघुकथा</span><strong>दीपक और आँधी</strong><i class="fa-solid fa-chevron-down"></i></summary>
+        <article class="katha-feature">
+          <div class="katha-mark"><i class="fa-solid fa-book-open"></i></div>
+          <div class="katha-feature-copy">
+            <span class="katha-category">प्रेरक लघुकथा</span>
+            <h3>दीपक और आँधी</h3>
+            <p>एक छोटे-से दीपक ने अँधेरी रात में अपना प्रकाश जलाए रखा। आँधी बार-बार उसे बुझाने आई, पर दीपक हर बार फिर जल उठा। पास खड़े यात्री ने पूछा—“तुम इतनी छोटी लौ होकर भी हार क्यों नहीं मानते?” दीपक मानो कह उठा—“मेरा काम अँधेरे से लड़ना नहीं, अपने हिस्से का प्रकाश देना है।”</p>
+            <p class="katha-moral"><strong>संदेश:</strong> परिस्थितियाँ कैसी भी हों, अपने कर्तव्य और सद्भाव का प्रकाश बनाए रखें।</p>
+          </div>
+        </article>
+      </details>
+      <details class="katha-item">
+        <summary><span class="katha-category">मौलिक प्रेरक धार्मिक कथा</span><strong>धर्म करने वाला दुखी और अधर्म करने वाला सुखी क्यों दिखाई देता है?</strong><i class="fa-solid fa-chevron-down"></i></summary>
       <article class="katha-long-story">
         <div class="katha-long-head">
           <span class="katha-category">मौलिक प्रेरक धार्मिक कथा</span>
@@ -1292,6 +1297,7 @@
           <small class="katha-disclaimer">संपादकीय टिप्पणी: यह विषय पर आधारित मौलिक कथा-रूपांतरण है; इसे किसी संत के मूल शब्दशः प्रवचन के रूप में प्रस्तुत नहीं किया गया है।</small>
         </div>
       </article>
+      </details>
 
       <style id="katha-long-story-styles">
         .katha-long-story{margin:24px 0;padding:clamp(18px,3vw,30px);border:1px solid rgba(168,121,40,.24);border-radius:18px;background:#fffefa;box-shadow:0 8px 24px rgba(76,55,24,.06)}
@@ -1329,7 +1335,18 @@
       </div>
     </section>
     <style id="katha-sagar-styles">
-      .katha-section{margin:54px auto 46px;padding:clamp(20px,3vw,34px);border:1px solid rgba(168,121,40,.25);border-radius:22px;background:linear-gradient(145deg,#fffefa,#f5eddf);box-shadow:0 14px 36px rgba(76,55,24,.09)}
+      .katha-item{display:block;margin:10px 0;border:1px solid rgba(168,121,40,.24);border-radius:13px;background:#fffefa;overflow:hidden}
+       .katha-item>summary{display:flex;align-items:center;gap:12px;list-style:none;cursor:pointer;padding:15px 17px;color:#493516}
+       .katha-item>summary::-webkit-details-marker{display:none}
+       .katha-item>summary strong{font-size:15px;line-height:1.6;font-weight:700}
+       .katha-item>summary .katha-category{white-space:nowrap}
+       .katha-item>summary i{margin-left:auto;color:#98702d;transition:transform .2s}
+       .katha-item[open]>summary{border-bottom:1px solid rgba(168,121,40,.18);background:#fffaf0}
+       .katha-item[open]>summary i{transform:rotate(180deg)}
+       .katha-item .katha-feature,.katha-item .katha-long-story{margin:0;border:0;border-radius:0;box-shadow:none}
+       .katha-item .katha-long-story{padding:20px}
+       @media(max-width:600px){.katha-item>summary{align-items:flex-start;gap:8px;padding:13px}.katha-item>summary strong{font-size:13px}.katha-item>summary .katha-category{font-size:10px}.katha-item .katha-long-story{padding:15px 12px}}
+       .katha-section{margin:54px auto 46px;padding:clamp(20px,3vw,34px);border:1px solid rgba(168,121,40,.25);border-radius:22px;background:linear-gradient(145deg,#fffefa,#f5eddf);box-shadow:0 14px 36px rgba(76,55,24,.09)}
       .katha-heading{text-align:center;margin-bottom:24px}.katha-kicker{color:#91651f;font-size:12px;font-weight:800;letter-spacing:.5px}.katha-heading h2{color:#76521d;font-size:clamp(25px,4vw,32px);margin:6px 0}.katha-heading p{color:#625543;font-size:14px}
       .katha-feature{display:flex;gap:18px;padding:22px;border-radius:17px;background:linear-gradient(135deg,#f8efdD,#fffaf0);border:1px solid rgba(168,121,40,.2)}
       .katha-mark{width:48px;height:48px;flex:0 0 48px;border-radius:14px;display:grid;place-items:center;background:#ead8b5;color:#80591e;font-size:21px}
