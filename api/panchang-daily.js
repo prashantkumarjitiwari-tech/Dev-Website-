@@ -7,25 +7,25 @@ const LAT=27.565, LON=77.659, OFFSET=5.5;
 const norm=x=>((x%360)+360)%360;
 const rad=x=>x*Math.PI/180;
 const deg=x=>x*180/Math.PI;
-function solarEvent(date, rise) {
+function solarEvent(date, rise, latitude=LAT, longitude=LON, offset=OFFSET) {
   const [y,m,d]=date.split('-').map(Number);
   const n=Math.floor((Date.UTC(y,m-1,d)-Date.UTC(y,0,0))/86400000);
-  const lngHour=LON/15, t=n+((rise?6:18)-lngHour)/24;
+  const lngHour=longitude/15, t=n+((rise?6:18)-lngHour)/24;
   const M=0.9856*t-3.289;
   let L=M+1.916*Math.sin(rad(M))+0.020*Math.sin(2*rad(M))+282.634;
   L=norm(L);
   let RA=deg(Math.atan(0.91764*Math.tan(rad(L))));
   RA=norm(RA); RA+=(Math.floor(L/90)*90-Math.floor(RA/90)*90); RA/=15;
   const sinDec=0.39782*Math.sin(rad(L)), cosDec=Math.cos(Math.asin(sinDec));
-  const cosH=(Math.cos(rad(90.833))-sinDec*Math.sin(rad(LAT)))/(cosDec*Math.cos(rad(LAT)));
+  const cosH=(Math.cos(rad(90.833))-sinDec*Math.sin(rad(latitude)))/(cosDec*Math.cos(rad(latitude)));
   if(cosH>1||cosH< -1)return null;
   const H=(rise?360-deg(Math.acos(cosH)):deg(Math.acos(cosH)))/15;
   const utc=H+RA-0.06571*t-6.622-lngHour;
-  const local=((utc+OFFSET)%24+24)%24;
+  const local=((utc+offset)%24+24)%24;
   const base=Date.UTC(y,m-1,d);
   const mins=Math.round(local*60);
   // mins is local wall-clock time; convert it to the actual UTC instant.
-  return new Date(base+mins*60000-OFFSET*3600000).toISOString();
+  return new Date(base+mins*60000-offset*3600000).toISOString();
 }
 function fmt(iso){return new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(iso));}
 function addMinutes(iso,mins){return new Date(new Date(iso).getTime()+mins*60000).toISOString();}
@@ -43,7 +43,10 @@ const choghadiya={
   6:['काल','शुभ','रोग','उद्वेग','चर','लाभ','अमृत']
 };
 function calculate(date, solarTimes = {}) {
-  const sunrise=solarTimes.sunrise || solarEvent(date,true), sunset=solarTimes.sunset || solarEvent(date,false);
+  const latitude=Number.isFinite(Number(solarTimes.latitude))?Number(solarTimes.latitude):LAT;
+  const longitude=Number.isFinite(Number(solarTimes.longitude))?Number(solarTimes.longitude):LON;
+  const offset=Number.isFinite(Number(solarTimes.timezone))?Number(solarTimes.timezone):OFFSET;
+  const sunrise=solarTimes.sunrise || solarEvent(date,true,latitude,longitude,offset), sunset=solarTimes.sunset || solarEvent(date,false,latitude,longitude,offset);
   if(!sunrise||!sunset)throw new Error('सूर्योदय/सूर्यास्त इस स्थान के लिए निर्धारित नहीं हो सके');
   const [y,m,d]=date.split('-').map(Number), dow=new Date(Date.UTC(y,m-1,d)).getUTCDay();
   const dayMs=new Date(sunset)-new Date(sunrise), nightMs=24*60*60000-dayMs, unit=dayMs/8/60000;
