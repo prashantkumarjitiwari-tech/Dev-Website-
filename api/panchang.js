@@ -125,12 +125,15 @@ function siderealSolarSign(jd,system){
   return Math.floor((((tropical-ay)%360)+360)%360/30);
 }
 
-// उत्तर भारतीय बृहस्पति-संवत्सर: प्रकाशित दृक-पंचांग के 21-04-2026
-// 15:53 IST (सिद्धार्थी से रौद्र) संदर्भ-बिंदु पर mean Jovian year
-// 361.0267 दिन से calibrated. इसे विक्रम संवत् के साधारण modulo से न निकालें.
+// उत्तर भारतीय बृहस्पति-संवत्सर: भारत मौसम विज्ञान विभाग के
+// राष्ट्रीय पंचांग (2026-27) की Barhaspatya Varsha तालिका में
+// उत्तर भारतीय उपयोग हेतु 54वाँ संवत्सर 'रौद्र' 07-05-2026 से दिया है.
+// पारंपरिक mean Jovian year 361 दिन 1 घंटा 18 मिनट (लगभग 361.0267 दिन).
+// IMD तालिका तारीख देती है, सटीक क्षण नहीं; इसलिए anchor उस IST दिन के
+// आरम्भ पर है और समय-सीमा की सूक्ष्मता लगभग एक दिन तक सीमित है.
 const JOVIAN_YEAR_DAYS = 361.0267;
-const NORTH_SAMVATSARA_ANCHOR = astronomy.julianDay(new Date(Date.UTC(2026, 3, 21, 10, 23, 0)));
-const NORTH_SAMVATSARA_ANCHOR_INDEX = 53; // रौद्र
+const NORTH_SAMVATSARA_ANCHOR = astronomy.julianDay(new Date(Date.UTC(2026, 4, 6, 18, 30, 0)));
+const NORTH_SAMVATSARA_ANCHOR_INDEX = 53; // 54वाँ: रौद्र
 function northIndianSamvatsara(jd) {
   const cycleStep = Math.floor((jd - NORTH_SAMVATSARA_ANCHOR) / JOVIAN_YEAR_DAYS);
   const index = ((NORTH_SAMVATSARA_ANCHOR_INDEX + cycleStep) % 60 + 60) % 60;
@@ -140,8 +143,8 @@ function northIndianSamvatsara(jd) {
     index,
     start,
     end: start + JOVIAN_YEAR_DAYS,
-    basis: 'उत्तर भारतीय बृहस्पति-संवत्सर; एक प्रकाशित संदर्भ-बिंदु और औसत बृहस्पति-वर्ष पर आधारित अस्थायी अनुमान; स्वतंत्र पंचांग-मिलान शेष',
-    status: 'provisional_single_reference_anchor_not_independently_validated'
+    basis: 'उत्तर भारतीय बृहस्पति-संवत्सर; IMD राष्ट्रीय पंचांग 2026-27 के 07-05-2026 रौद्र संदर्भ और पारंपरिक औसत बृहस्पति-वर्ष पर आधारित; आरम्भ-क्षण की सूक्ष्मता तारीख-स्तर की',
+    status: 'imd_date_anchor_mean_jovian_year_date_precision'
   };
 }
 function chaitraSamvatsaraBounds(jd,system){
@@ -183,7 +186,7 @@ function traditionalCalendar(date, calculated) {
     adhikaMasa:adhika,
     lunationStart:jdIso(previousNewMoon),
     nextLunationStart:jdIso(nextNewMoon),
-    note:'चन्द्र मास अमावस्या-सीमा और सूर्य की राशि से निकाला गया है; अधिक मास की पहचान प्रारंभिक है। उत्तर भारतीय बृहस्पति-संवत्सर प्रकाशित दृक-पंचांग के 21-04-2026 15:53 IST संदर्भ से calibrated है। पर्व-व्रत/एकादशी निर्णय अभी प्रकाशित काशी-ऋषिकेश नियमों से पूर्णतः प्रमाणित नहीं है।'
+    note:'चन्द्र मास अमावस्या-सीमा और सूर्य की राशि से निकाला गया है; अधिक मास की पहचान प्रारंभिक है। उत्तर भारतीय बृहस्पति-संवत्सर IMD राष्ट्रीय पंचांग 2026-27 में दिए 07-05-2026 के रौद्र आरम्भ-दिन और पारंपरिक औसत बृहस्पति-वर्ष से निकाला गया है; IMD तालिका में आरम्भ का सटीक समय प्रकाशित नहीं है। पर्व-व्रत/एकादशी निर्णय अभी प्रकाशित काशी-ऋषिकेश नियमों से पूर्णतः प्रमाणित नहीं है।'
   };
 }
 function dateShift(date, days) {
