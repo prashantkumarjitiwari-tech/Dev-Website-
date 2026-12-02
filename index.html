@@ -1201,7 +1201,8 @@
             <details class="panchang-topic">
         <summary><span class="panchang-topic-icon">🙏</span><span class="panchang-topic-copy"><b>एकादशी एवं महाद्वादशी निर्णय</b><small>स्मार्त • वैष्णव • अष्ट महाद्वादशी</small></span><i class="fa-solid fa-chevron-down panchang-chevron"></i></summary>
         <div class="panchang-topic-body"><div class="panchang-detail-grid">
-          <div class="panchang-detail-item panchang-detail-wide"><b>स्मार्त एकादशी</b><span id="panchang-ekadashi-smarta">गणना प्राप्त की जा रही है…</span></div>
+          <div class="panchang-detail-item panchang-detail-wide"><b>चयनित परंपरा के अनुसार व्रत निर्णय</b><span id="panchang-ekadashi-decision">गणना प्राप्त की जा रही है…</span></div>
+          <div class="panchang-detail-item panchang-detail-wide"><b>स्मार्त एकादशी</b><span id="panchang-ekadashi-smarta">—</span></div>
           <div class="panchang-detail-item panchang-detail-wide"><b>वैष्णव एकादशी / महाद्वादशी</b><span id="panchang-ekadashi-vaishnava">गणना प्राप्त की जा रही है…</span></div>
           <div class="panchang-detail-item panchang-detail-wide"><b>महाद्वादशी का कारण</b><span id="panchang-ekadashi-maha">—</span></div>
           <small class="panchang-detail-wide" style="color:#806b4d;line-height:1.6">सूर्योदय स्थानीय स्थान के अनुसार; अरुणोदय सूर्योदय से 96 मिनट पूर्व। स्मार्त और वैष्णव निर्णय अलग दिखाए गए हैं। क्षेत्रीय पंचांग-परंपरा में मतभेद सम्भव हैं।</small>
@@ -4167,6 +4168,7 @@ document.addEventListener('toggle',function(event){
       const ek=d.ekadashi||{};
       const dateLabel=v=>{if(!v)return '';const [yy,mm,dd]=v.split('-').map(Number);return new Intl.DateTimeFormat('hi-IN',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(Date.UTC(yy,mm-1,dd)));};
       const writeDates=items=>items?.length?items.map(x=>dateLabel(x.date)+(x.rule?' — '+x.rule:'')).join('\n'):'आस-पास की गणना-अवधि में कोई एकादशी तिथि नहीं।';
+      set('panchang-ekadashi-decision',(ek.observance||'चयनित परंपरा')+' : '+writeDates(ek.selectedDecision));
       set('panchang-ekadashi-smarta',writeDates(ek.smartha));
       set('panchang-ekadashi-vaishnava',writeDates(ek.vaishnava));
       const mahaItems=ek.mahadvadashi?.items||[];
@@ -4220,7 +4222,7 @@ document.addEventListener('toggle',function(event){
       const profileStatus=selected.profile?.status||'';
       const ayanamshaStatus=selected.ayanamsha?.status||'';
       const selectionLine=selected.profile?.label?' • चयन: '+selected.profile.label+' / '+(selected.ayanamsha?.label||'लाहिड़ी')+' / '+(selected.observance?.label||'ब्रज'):'';
-      const validationLine=(profileStatus&&profileStatus!=='validated'?' • पंचांग परंपरा के नियम गणना में अभी लागू/सत्यापित नहीं':'')+(ayanamshaStatus&&ayanamshaStatus!=='validated'?' • चयनित अयनांश सूत्र सत्यापन शेष':'')+' • व्रत-उत्सव चयन अभी गणना में लागू नहीं';
+      const validationLine=(profileStatus&&profileStatus!=='validated'?' • पंचांग परंपरा के नियम गणना में अभी लागू/सत्यापित नहीं':'')+(ayanamshaStatus&&ayanamshaStatus!=='validated'?' • चयनित अयनांश सूत्र सत्यापन शेष':'');
       const traditionalLine=t.note?' • '+t.note:'';
       if(status)status.textContent=(result.fallback?'स्वतंत्र प्रारंभिक गणना':'स्वतंत्र पंचांग गणना')+engineLine+selectionLine+validationLine+traditionalLine+' • '+(result.accuracyNotice||'गणना उपलब्ध');
       const dateEl=document.getElementById('panchang-date');
