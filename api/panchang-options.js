@@ -1,61 +1,64 @@
-// Panchang calculation profiles.
-// These profiles are deliberately kept separate: an almanac tradition,
-// an ayanamsha, and an observance rule-set are different configuration axes.
-// Do not label an astronomical calculation as a published Panchang unless
-// it has been validated against that publication's rules and edition.
+'use strict';
 
+// Kashi Vishwanath Panchang is also commonly called Hrishikesh Panchang.
+// Keep both UI choices for convenience, but point them to the same
+// documented publication lineage rather than inventing two different formulae.
 const profiles = {
   kashi_vishwanath: {
     id: 'kashi_vishwanath',
     label: 'काशी विश्वनाथ पंचांग',
-    category: 'published_panchang',
-    status: 'needs_validation',
-    description: 'काशी परंपरा का अलग प्रोफाइल; प्रकाशित संस्करण के नियमों से मिलान आवश्यक।'
+    canonicalId: 'kashi_vishwanath_hrishikesh',
+    aliasOf: null,
+    calculation: 'drik',
+    ayanamsha: 'lahiri',
+    monthSystem: 'purnimanta',
+    dayBoundary: 'local_sunrise',
+    status: 'implemented_provisional',
+    description: 'काशी विश्वनाथ / ऋषिकेश पंचांग परंपरा; दृक-लाहिड़ी आधार। प्रकाशित संस्करण से परीक्षण जारी।'
   },
   rishikesh: {
     id: 'rishikesh',
     label: 'ऋषिकेश पंचांग',
-    category: 'published_panchang',
-    status: 'needs_publisher_identification',
-    description: 'प्रकाशक/संस्करण की पुष्टि के बाद इसके विशिष्ट नियम जोड़े जाएंगे।'
+    canonicalId: 'kashi_vishwanath_hrishikesh',
+    aliasOf: 'kashi_vishwanath',
+    calculation: 'drik',
+    ayanamsha: 'lahiri',
+    monthSystem: 'purnimanta',
+    dayBoundary: 'local_sunrise',
+    status: 'alias_same_publication',
+    description: 'काशी विश्वनाथ पंचांग का प्रचलित दूसरा नाम (ऋषिकेश पंचांग); अलग गणितीय पद्धति नहीं।'
   },
   drik: {
     id: 'drik',
-    label: 'दृक गणना',
-    category: 'astronomical_method',
-    status: 'partially_implemented',
-    description: 'स्विस एफेमेरिस से ग्रह-स्थिति उपलब्ध; पंचांग अंगों और स्थानीय कालों का उच्च-परिशुद्धता मिलान शेष।'
-  },
-  vaishnav_braj: {
-    id: 'vaishnav_braj',
-    label: 'वैष्णव / ब्रज परंपरा',
-    category: 'observance_rules',
-    status: 'planned',
-    description: 'व्रत, उत्सव और पारण के लिए वैष्णव/ब्रज नियम अलग रखे जाएंगे।'
+    label: 'स्वतंत्र दृक गणना',
+    canonicalId: 'independent_drik',
+    aliasOf: null,
+    calculation: 'drik',
+    ayanamsha: 'lahiri',
+    monthSystem: 'purnimanta',
+    dayBoundary: 'local_sunrise',
+    status: 'implemented_provisional',
+    description: 'स्वतंत्र खगोलीय दृक गणना; काशी/ऋषिकेश प्रकाशन का विकल्प नहीं।'
   }
 };
 
 const ayanamshas = {
-  lahiri: { id: 'lahiri', label: 'लाहिड़ी (चित्रपक्ष)', status: 'available_with_swiss_ephemeris' },
-  kp: { id: 'kp', label: 'के.पी. (Krishnamurti)', status: 'available_with_swiss_ephemeris' },
-  raman: { id: 'raman', label: 'रमन', status: 'available_with_swiss_ephemeris' }
+  lahiri: { id: 'lahiri', label: 'लाहिड़ी (चित्रपक्ष)', status: 'approximate_in_current_engine' },
+  kp: { id: 'kp', label: 'के.पी. (Krishnamurti)', status: 'approximate_in_current_engine' },
+  raman: { id: 'raman', label: 'रमन', status: 'approximate_in_current_engine' }
 };
 
 const observanceRules = {
-  smarta: { id: 'smarta', label: 'स्मार्त' },
-  vaishnava: { id: 'vaishnava', label: 'वैष्णव' },
-  braj: { id: 'braj', label: 'ब्रज' }
+  smarta: { id: 'smarta', label: 'स्मार्त', status: 'planned_validation' },
+  vaishnava: { id: 'vaishnava', label: 'वैष्णव', status: 'planned_validation' },
+  braj: { id: 'braj', label: 'ब्रज', status: 'planned_validation' }
 };
 
 function resolveSelection(query = {}) {
   const p = profiles[query.profile] ? query.profile : 'kashi_vishwanath';
-  const a = ayanamshas[query.ayanamsha] ? query.ayanamsha : 'lahiri';
+  const a = ayanamshas[query.ayanamsha] ? query.ayanamsha : profiles[p].ayanamsha;
   const o = observanceRules[query.observance] ? query.observance : 'braj';
-  return {
-    profile: profiles[p],
-    ayanamsha: ayanamshas[a],
-    observance: observanceRules[o]
-  };
+  return { profile: profiles[p], ayanamsha: ayanamshas[a], observance: observanceRules[o] };
 }
 
 module.exports = async (req, res) => {
@@ -67,12 +70,14 @@ module.exports = async (req, res) => {
     location: { name: 'श्रीधाम वृंदावन', latitude: 27.565, longitude: 77.659, timezone: 'Asia/Kolkata' },
     defaults: { profile: 'kashi_vishwanath', ayanamsha: 'lahiri', observance: 'braj' },
     selected,
-    options: {
-      profiles: Object.values(profiles),
-      ayanamshas: Object.values(ayanamshas),
-      observanceRules: Object.values(observanceRules)
-    },
-    note: 'अयनांश विकल्प ग्रह-स्थिति गणना में उपलब्ध हैं। काशी/ऋषिकेश प्रकाशन-विशिष्ट नियम तथा ब्रज/वैष्णव व्रत-निर्णय अभी पूर्णतः लागू/प्रमाणित नहीं हैं।'
+    options: { profiles: Object.values(profiles), ayanamshas: Object.values(ayanamshas), observanceRules: Object.values(observanceRules) },
+    methodology: {
+      astronomicalBasis: 'Drik Ganita',
+      siderealReference: 'Lahiri / Chitrapaksha',
+      dailyReading: 'स्थानीय सूर्योदय पर लागू अंग',
+      lunarMonth: 'Purnimanta',
+      note: 'काशी विश्वनाथ पंचांग को ऋषिकेश पंचांग भी कहा जाता है; दोनों नामों के लिए एक ही प्रकाशित परंपरा रखी गई है। स्वतंत्र दृक विकल्प अलग है। वर्तमान खगोलीय सूत्र प्रारंभिक हैं और प्रकाशित पंचांग से संख्यात्मक सत्यापन बाकी है।'
+    }
   });
 };
 
