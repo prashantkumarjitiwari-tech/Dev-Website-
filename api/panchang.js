@@ -203,9 +203,13 @@ module.exports = async (req, res) => {
       latitude: LAT, longitude: LON
     });
     let ephemeris = { available: false, engine: 'meeus-fallback', note: 'स्विस एफेमेरिस उपलब्ध न होने पर प्रारंभिक ग्रह-गणना उपयोग हुई।' };
+    const samvatsaraBounds=chaitraSamvatsaraBounds(calculated.julianDay,calculated.ayanamsha.system);
     try {
-      const swiss = await require('./swiss-ephemeris').calculateSwiss({ date, time, ayanamsha });
-      const names = { sun: 'सूर्य', moon: 'चन्द्र', mars: 'मंगल', mercury: 'बुध', jupiter: 'गुरु', venus: 'शुक्र', saturn: 'शनि', rahu: 'राहु', ketu: 'केतु' };
+      const swiss = await require('./panchang-swiss').calculate({
+        date, time, timezone: TZ_OFFSET, latitude: LAT, longitude: LON, ayanamsha,
+        transitStartJd: samvatsaraBounds ? samvatsaraBounds.start : undefined,
+        transitEndJd: samvatsaraBounds ? samvatsaraBounds.end : undefined
+      });
       const planetMeta = {
         'सूर्य': { exalt: 0, debil: 6, own: [4] },
         'चन्द्र': { exalt: 1, debil: 7, own: [3] },
@@ -217,42 +221,53 @@ module.exports = async (req, res) => {
         'राहु': { exalt: 1, debil: 7, own: [] },
         'केतु': { exalt: 7, debil: 1, own: [] }
       };
-      const sunLongitude = swiss.positions.sun.longitude;
-      const swissGrahas = Object.entries(names).map(([key, name]) => {
-        const p = swiss.positions[key];
-        const longitude = ((p.longitude % 360) + 360) % 360;
+      const sunLongitude = swiss.positions.sun.siderealLongitude;
+      const swissGrahas = swiss.grahas.map(g => {
+        const longitude = ((g.longitude % 360) + 360) % 360;
         const rashiIndex = Math.floor(longitude / 30);
-        const meta = planetMeta[name] || {};
+        const meta = planetMeta[g.name] || {};
         const distance = Math.abs(((longitude - sunLongitude + 540) % 360) - 180);
         const dignity = rashiIndex === meta.exalt ? 'उच्च' : rashiIndex === meta.debil ? 'नीच' : (meta.own || []).includes(rashiIndex) ? 'स्वराशि' : 'सम राशि';
         return {
-          name, longitude: Number(longitude.toFixed(6)), rashi: RASHI_NAMES_FOR_API[rashiIndex],
-          degrees: Number((longitude % 30).toFixed(6)), retrograde: !!p.retrograde,
+          ...g,
           combust: meta.combust !== undefined && distance <= meta.combust,
-          angularDistanceFromSun: Number(distance.toFixed(2)), dignity,
+          angularDistanceFromSun: Number(distance.toFixed(2)),
+          dignity,
           strengthHint: dignity === 'उच्च' || dignity === 'स्वराशि' ? 'राशि-बल अनुकूल' : dignity === 'नीच' ? 'राशि-बल प्रतिकूल' : 'राशि-बल सामान्य',
-          calculation: 'swiss-ephemeris', ephemeris: p.ephemeris
+          calculation: 'swiss-ephemeris'
         };
       });
-      const lagnaIndex = RASHI_NAMES_FOR_API.indexOf(calculated.kundali.lagna.rashi);
-      swissGrahas.forEach(g => { g.house = ((RASHI_NAMES_FOR_API.indexOf(g.rashi) - lagnaIndex + 12) % 12) + 1; });
       calculated.grahas = swissGrahas;
+      calculated.kundali = swiss.kundali;
+      calculated.kundali.houses.forEach(h => { h.grahas = swissGrahas.filter(g => g.house === h.house); });
       calculated.limbs = swiss.limbs;
       calculated.endsAt = swiss.endsAt;
-      calculated.kundali.houses.forEach(h => { h.grahas = swissGrahas.filter(g => g.house === h.house); });
-      calculated.positions.sun.siderealLongitude = swiss.positions.sun.longitude;
-      calculated.positions.moon.siderealLongitude = swiss.positions.moon.longitude;
-      calculated.ayanamsha.degrees = Number(swiss.ayanamsha.toFixed(6));
-      calculated.ayanamsha.status = 'swiss-ephemeris';
-      ephemeris = { available: true, engine: swiss.engine, version: swiss.engineVersion, source: swiss.ephemeris, data: swiss.ephemerisData, note: 'ग्रहों की निरयन स्थिति तथा तिथि, नक्षत्र, योग, करण और उनकी समाप्ति स्विस एफेमेरिस से निकाली गई है।' };
+      calculated.riseSet = swiss.riseSet;
+      calculated.nextEvents = swiss.nextEvents;
+      calculated.annualTransits = swiss.annualTransits;
+      calculated.angaIntervals = swiss.angaIntervals;
+      calculated.julianDay = swiss.julianDay;
+      calculated.positions.sun.siderealLongitude = swiss.positions.sun.siderealLongitude;
+      calculated.positions.moon.siderealLongitude = swiss.positions.moon.siderealLongitude;
+      calculated.ayanamsha.degrees = swiss.ayanamsha.degrees;
+      calculated.ayanamsha.status = swiss.ayanamsha.status;
+      calculated.engine = swiss.engine;
+      calculated.engineVersion = swiss.engineVersion;
+      ephemeris = {
+        available: true, engine: swiss.engine, version: swiss.engineVersion,
+        source: swiss.ephemerisModels, data: { loaded: ['sepl_18.se1', 'semo_18.se1'] },
+        note: 'ग्रह-स्थिति, लग्न, तिथि, नक्षत्र, योग, करण, सूर्योदय/सूर्यास्त, चन्द्रोदय/चन्द्रास्त और ग्रह-प्रवेश Swiss Ephemeris से निकाले गए हैं।'
+      };
     } catch (swissError) {
-      ephemeris = { available: false, engine: 'meeus-fallback', error: swissError.message, note: 'स्विस एफेमेरिस लोड नहीं हुआ; ग्रह-स्थिति प्रारंभिक Meeus सूत्रों से दिखाई गई है।' };
+      ephemeris = { available: false, engine: 'meeus-fallback', error: swissError.message, note: 'Swiss Ephemeris लोड नहीं हुआ; गणना में प्रारंभिक Meeus सूत्र fallback के रूप में उपयोग हुए।' };
     }
-    const day = daily.calculate(date);
-    const inauspicious = calculateBhadraAndVarjya(date, calculated.ayanamsha.system);
+    const day = daily.calculate(date, {
+      sunrise: calculated.riseSet && calculated.riseSet.sun && calculated.riseSet.sun.rise,
+      sunset: calculated.riseSet && calculated.riseSet.sun && calculated.riseSet.sun.set
+    });
+    const inauspicious = calculateBhadraAndVarjya(date, calculated.ayanamsha.system, calculated.angaIntervals);
     const traditional = traditionalCalendar(date, calculated);
-    const samvatsaraBounds=chaitraSamvatsaraBounds(calculated.julianDay,calculated.ayanamsha.system);
-    const annualGrahaTransits=samvatsaraBounds?astronomy.samvatsaraGrahaTransits(samvatsaraBounds.start,samvatsaraBounds.end,calculated.ayanamsha.system,TZ_OFFSET):[];
+    const annualGrahaTransits=samvatsaraBounds?(calculated.annualTransits || astronomy.samvatsaraGrahaTransits(samvatsaraBounds.start,samvatsaraBounds.end,calculated.ayanamsha.system,TZ_OFFSET)):[];
     if(samvatsaraBounds){
       traditional.samvatsaraPeriod={start:jdIso(samvatsaraBounds.start),end:jdIso(samvatsaraBounds.end)};
       traditional.samvatsaraTransits=annualGrahaTransits;
