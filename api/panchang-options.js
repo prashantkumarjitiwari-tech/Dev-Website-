@@ -70,7 +70,7 @@ module.exports = async (req, res) => {
   const q = req.query || {};
   const selected = resolveSelection(q);
   const lat = Number(q.lat), lon = Number(q.lon);
-  const custom = Number.isFinite(lat) && Number.isFinite(lon) && lat >= 6 && lat <= 38 && lon >= 68 && lon <= 98;
+  const custom = Number.isFinite(lat) && Number.isFinite(lon) && lat >= 6 && lat <= 38.5 && lon >= 68 && lon <= 98.5;
   const location = custom
     ? { name: String(q.location || 'चयनित स्थान').trim().slice(0,100) || 'चयनित स्थान', latitude: lat, longitude: lon, timezone: 'Asia/Kolkata' }
     : { name: 'श्रीधाम वृंदावन', latitude: 27.565, longitude: 77.659, timezone: 'Asia/Kolkata' };
