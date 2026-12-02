@@ -275,7 +275,7 @@ module.exports = async (req, res) => {
     if (location.latitude < 6 || location.latitude > 38.5 || location.longitude < 68 || location.longitude > 98.5) throw new Error('कृपया भारत के भीतर का स्थान चुनें।');
     if (!location.name) location.name = 'चयनित स्थान';
     const ayanamsha = ['lahiri','kp','raman'].includes(query.ayanamsha) ? query.ayanamsha : 'lahiri';
-    const profile = ['kashi_vishwanath','rishikesh','drik','vaishnav_braj'].includes(query.profile) ? query.profile : 'kashi_vishwanath';
+    const profile = ['kashi_vishwanath','drik'].includes(query.profile) ? query.profile : 'kashi_vishwanath';
     const observance = ['smarta','vaishnava','braj'].includes(query.observance) ? query.observance : 'braj';
     const options = require('./panchang-options');
     const selected = options.resolveSelection({ profile, ayanamsha, observance });
