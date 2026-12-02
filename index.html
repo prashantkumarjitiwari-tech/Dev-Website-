@@ -1093,6 +1093,28 @@
         </select>
       </label>
     </div>
+    <div class="panchang-today-essentials" aria-label="आज की विस्तृत पंचांग जानकारी">
+      <div class="panchang-live-strip">
+        <span>📍 श्रीधाम वृंदावन</span><span id="panchang-live-date">तिथि लोड हो रही है</span><b id="panchang-live-clock">समय —</b>
+      </div>
+      <div class="panchang-sankalp-heading">आज का संकल्प एवं काल-विवरण</div>
+      <div class="panchang-essentials-grid">
+        <div><small>विक्रम संवत</small><strong id="panchang-top-samvat">—</strong></div>
+        <div><small>संवत्सर</small><strong id="panchang-top-samvatsara">—</strong></div>
+        <div><small>अयन</small><strong id="panchang-top-ayana">—</strong></div>
+        <div><small>ऋतु</small><strong id="panchang-top-ritu">—</strong></div>
+        <div><small>मास</small><strong id="panchang-top-month">—</strong></div>
+        <div><small>पक्ष</small><strong id="panchang-top-paksha">—</strong></div>
+        <div><small>तिथि</small><strong id="panchang-top-tithi">—</strong></div>
+        <div><small>वार</small><strong id="panchang-top-vara">—</strong></div>
+        <div><small>नक्षत्र</small><strong id="panchang-top-nakshatra">—</strong></div>
+        <div><small>योग</small><strong id="panchang-top-yoga">—</strong></div>
+        <div><small>करण</small><strong id="panchang-top-karana">—</strong></div>
+        <div><small>सूर्योदय – सूर्यास्त</small><strong id="panchang-top-sun">—</strong></div>
+      </div>
+      <div class="panchang-sankalp-line" id="panchang-sankalp-line">आज का संकल्प विवरण तैयार हो रहा है…</div>
+      <div class="panchang-top-graha" id="panchang-top-graha">ग्रहों की राशि स्थिति नीचे ग्रह स्थिति चार्ट में देखें।</div>
+    </div>
     <p id="panchang-settings-note" style="margin:0 0 12px;font-size:11px;line-height:1.6;color:#786b59">गणना विकल्प चुनें। जिन परंपराओं का प्रकाशन-संस्करण सत्यापित नहीं है, उन्हें अभी प्रमाणित पंचांग न मानें।</p>
     <div class="panchang-summary-grid panchang-basic-grid">
       <div class="panchang-summary-item"><span>तिथि / पक्ष</span><strong id="panchang-tithi">लोड हो रहा है…</strong></div>
@@ -4119,6 +4141,20 @@ document.addEventListener('toggle',function(event){
       set('panchang-ayana',t.ayana);set('panchang-ritu',t.ritu);set('panchang-month',t.lunarMonth);
       set('panchang-paksha',t.paksha||((d.tithi||'').match(/शुक्ल पक्ष|कृष्ण पक्ष/)||[])[0]);
       set('panchang-festival',t.festival);
+      const topMap=[
+        ['panchang-top-samvat',t.vikramSamvat],['panchang-top-samvatsara',t.samvatsara],
+        ['panchang-top-ayana',t.ayana],['panchang-top-ritu',t.ritu],
+        ['panchang-top-month',t.lunarMonth],['panchang-top-paksha',t.paksha||((d.tithi||'').match(/शुक्ल पक्ष|कृष्ण पक्ष/)||[])[0]],
+        ['panchang-top-tithi',d.tithi],['panchang-top-vara',d.vara],
+        ['panchang-top-nakshatra',d.nakshatra],['panchang-top-yoga',d.yoga],['panchang-top-karana',d.karana]
+      ];
+      topMap.forEach(([id,value])=>set(id,value||'—'));
+      set('panchang-top-sun',(time(d.sunrise)||'—')+' – '+(time(d.sunset)||'—'));
+      const istNow=new Date();
+      set('panchang-live-clock',new Intl.DateTimeFormat('hi-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}).format(istNow));
+      const sankalpParts=[t.vikramSamvat,t.samvatsara,t.ayana,t.ritu,t.lunarMonth,t.paksha||((d.tithi||'').match(/शुक्ल पक्ष|कृष्ण पक्ष/)||[])[0],d.tithi,d.vara,d.nakshatra,d.yoga,d.karana].filter(Boolean);
+      set('panchang-sankalp-line',sankalpParts.length?sankalpParts.join(' • '):'संकल्प विवरण उपलब्ध होने पर यहाँ दिखेगा।');
+
       const grahas=d.grahas||result.details?.grahas||t.grahas||[];
       
       renderCharts(result);
@@ -4136,7 +4172,7 @@ document.addEventListener('toggle',function(event){
       const traditionalLine=t.note?' • '+t.note:'';
       if(status)status.textContent=(result.fallback?'स्वतंत्र प्रारंभिक गणना':'स्वतंत्र पंचांग गणना')+engineLine+selectionLine+validationLine+traditionalLine+' • '+(result.accuracyNotice||'गणना उपलब्ध');
       const dateEl=document.getElementById('panchang-date');
-      if(dateEl&&result.date){const dt=new Date(Date.UTC(result.date.year,result.date.month-1,result.date.date));dateEl.textContent='श्रीधाम वृंदावन • '+new Intl.DateTimeFormat('hi-IN',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(dt);lastLoadedDate=[result.date.year,String(result.date.month).padStart(2,'0'),String(result.date.date).padStart(2,'0')].join('-');}
+      if(dateEl&&result.date){const dt=new Date(Date.UTC(result.date.year,result.date.month-1,result.date.date));const prettyDate=new Intl.DateTimeFormat('hi-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(dt);dateEl.textContent='श्रीधाम वृंदावन • '+prettyDate;set('panchang-live-date',prettyDate);lastLoadedDate=[result.date.year,String(result.date.month).padStart(2,'0'),String(result.date.date).padStart(2,'0')].join('-');}
     }catch(error){if(status)status.textContent='पंचांग डेटा अभी नहीं मिल पाया। कृपया थोड़ी देर बाद पुनः प्रयास करें।';console.error('Panchang load:',error);}
   }
   const topics=()=>document.querySelectorAll('#panchang-accordion-list .panchang-topic');
@@ -4680,6 +4716,25 @@ header{position:relative!important;z-index:5000!important;overflow:visible!impor
  #dropdownMenu{top:calc(100% + 8px)!important;right:0!important;width:min(270px,calc(100vw - 24px))!important;max-height:70vh!important}
  #dropdownMenu li a{padding:13px 16px!important;font-size:14px!important}
 }
+
+
+/* Daily Panchang: complete, clear top summary inspired by Sankalpa details */
+.panchang-today-essentials{
+ margin:14px 0 16px;padding:16px;
+ background:linear-gradient(145deg,#fffdf7,#f6edda);
+ border:1px solid #d9bd80;border-radius:16px;
+ box-shadow:0 8px 22px rgba(108,78,30,.09);color:#3e3325;
+}
+.panchang-live-strip{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-bottom:11px;border-bottom:1px solid #e8d9b7;color:#684d22;font-size:12px;font-weight:700}
+.panchang-live-strip b{background:#805a20;color:#fff!important;padding:6px 10px;border-radius:20px;font-size:12px}
+.panchang-sankalp-heading{margin:13px 0 10px;color:#80520f;font-weight:800;font-size:17px}
+.panchang-essentials-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.panchang-essentials-grid>div{min-width:0;padding:9px 10px;background:#fff;border:1px solid #eadfc9;border-radius:10px}
+.panchang-essentials-grid small{display:block;color:#79684d!important;font-size:11px;margin-bottom:4px}
+.panchang-essentials-grid strong{display:block;color:#26384b!important;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+.panchang-sankalp-line{margin-top:12px;padding:12px 13px;background:#fff8e8;border-left:4px solid #bd8b35;border-radius:9px;color:#4a3922!important;font-size:13px;line-height:1.9;font-weight:600}
+.panchang-top-graha{margin-top:9px;padding:10px 12px;background:#edf4fa;border-radius:9px;color:#294e70!important;font-size:12px;line-height:1.6}
+@media(max-width:600px){.panchang-today-essentials{padding:12px}.panchang-essentials-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.panchang-essentials-grid>div{padding:8px}.panchang-essentials-grid strong{font-size:12px}.panchang-live-strip{font-size:11px}}
 
 </style>
 
