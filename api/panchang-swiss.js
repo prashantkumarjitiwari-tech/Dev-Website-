@@ -65,6 +65,80 @@ function nextBoundary(swe, jd, key, Body, Flag) {
   return (lo + hi) / 2;
 }
 
+
+function localMidnightJd(swe, dateText, offset) {
+  const [year, month, day] = dateText.split('-').map(Number);
+  const utc = new Date(Date.UTC(year, month - 1, day) - offset * 3600000);
+  return swe.julianDay(utc.getUTCFullYear(), utc.getUTCMonth() + 1, utc.getUTCDate(),
+    utc.getUTCHours() + utc.getUTCMinutes() / 60);
+}
+
+function riseSetForLocalDate(swe, dateText, latitude, longitude, offset, Body, RiseTransit) {
+  const jd0 = localMidnightJd(swe, dateText, offset);
+  const place = { latitude, longitude, altitude: 0 };
+  const event = (body, kind) => {
+    const r = swe.riseTransit(jd0, body, place, kind);
+    return r.occurs && r.jd !== null ? localIsoFromJd(r.jd, offset) : null;
+  };
+  return {
+    sun: {
+      rise: event(Body.Sun, RiseTransit.Rise | RiseTransit.HinduRising),
+      set: event(Body.Sun, RiseTransit.Set | RiseTransit.HinduRising),
+      method: 'Swiss Ephemeris Hindu rising (disc centre, no refraction)'
+    },
+    moon: {
+      rise: event(Body.Moon, RiseTransit.Rise),
+      set: event(Body.Moon, RiseTransit.Set),
+      method: 'Swiss Ephemeris rise/set'
+    }
+  };
+}
+
+// Annual sidereal sign ingresses. Moon is deliberately excluded from this list.
+function annualGrahaTransits(swe, startJd, endJd, offset, Body, Flag) {
+  const bodies = [
+    ['सूर्य', Body.Sun], ['बुध', Body.Mercury], ['शुक्र', Body.Venus],
+    ['मंगल', Body.Mars], ['गुरु', Body.Jupiter], ['शनि', Body.Saturn],
+    ['राहु', Body.MeanNode]
+  ];
+  const events = [];
+  const longitudeAt = (body, jd) => norm(swe.calc(jd, body, { flags: Flag.Sidereal }).longitude);
+  for (const [name, body] of bodies) {
+    let previousJd = startJd;
+    let previousSign = Math.floor(longitudeAt(body, previousJd) / 30);
+    for (let t = startJd + 0.25; t <= endJd + 1e-8; t += 0.25) {
+      const currentJd = Math.min(t, endJd);
+      const currentSign = Math.floor(longitudeAt(body, currentJd) / 30);
+      if (currentSign !== previousSign) {
+        let lo = previousJd, hi = currentJd;
+        for (let i = 0; i < 40; i++) {
+          const mid = (lo + hi) / 2;
+          if (Math.floor(longitudeAt(body, mid) / 30) === previousSign) lo = mid;
+          else hi = mid;
+        }
+        const ingressJd = (lo + hi) / 2;
+        const newSign = Math.floor(longitudeAt(body, Math.min(endJd, ingressJd + 1 / 86400)) / 30);
+        events.push({
+          type: 'graha', name, from: RASHIS[previousSign], to: RASHIS[newSign],
+          at: localIsoFromJd(ingressJd, offset), jd: ingressJd
+        });
+        if (name === 'राहु') {
+          events.push({
+            type: 'graha', name: 'केतु',
+            from: RASHIS[(previousSign + 6) % 12],
+            to: RASHIS[(newSign + 6) % 12],
+            at: localIsoFromJd(ingressJd, offset), jd: ingressJd
+          });
+        }
+      }
+      previousJd = currentJd;
+      previousSign = currentSign;
+      if (currentJd >= endJd) break;
+    }
+  }
+  return events.sort((a, b) => a.jd - b.jd).map(({ jd, ...event }) => event);
+}
+
 function karanaName(n) {
   if (n === 0) return 'किंस्तुघ्न';
   if (n >= 57) return ['शकुनि','चतुष्पद','नाग'][n - 57] || 'नाग';
@@ -73,7 +147,7 @@ function karanaName(n) {
 
 async function createEngine(ayanamsha = 'lahiri') {
   const lib = await import('@kuntay/swisseph');
-  const { createSwissEph, Body, Flag, Ayanamsa } = lib;
+  const { createSwissEph, Body, Flag, Ayanamsa, RiseTransit } = lib;
   const files = {};
   // The companion data package covers 1800-2399 CE.
   files['sepl_18.se1'] = new Uint8Array(fs.readFileSync(require.resolve('@kuntay/swisseph-data/sepl_18.se1')));
@@ -82,7 +156,7 @@ async function createEngine(ayanamsha = 'lahiri') {
   const siderealMode = ayanamsha === 'raman' ? Ayanamsa.Raman
     : ayanamsha === 'kp' ? Ayanamsa.KrishnamurtiVp291 : Ayanamsa.Lahiri;
   swe.setSiderealMode(siderealMode);
-  return { swe, Body, Flag, version: swe.version };
+  return { swe, Body, Flag, RiseTransit, version: swe.version };
 }
 
 async function calculate(input = {}) {
@@ -93,7 +167,7 @@ async function calculate(input = {}) {
   const offset = input.timezone === undefined ? 5.5 : Number(input.timezone);
   const utc = new Date(Date.UTC(y, m - 1, d, hh, mm, ss) - offset * 3600000);
   const ayanamshaSystem = String(input.ayanamsha || 'lahiri').toLowerCase();
-  const { swe, Body, Flag, version } = await createEngine(ayanamshaSystem);
+  const { swe, Body, Flag, RiseTransit, version } = await createEngine(ayanamshaSystem);
   try {
     const jd = swe.julianDay(
       utc.getUTCFullYear(), utc.getUTCMonth() + 1, utc.getUTCDate(),
@@ -167,6 +241,14 @@ async function calculate(input = {}) {
     });
 
     const models = [...new Set(grahas.map(g => g.ephemeris))];
+    const riseSet = riseSetForLocalDate(swe, dateText, latitude, longitude, offset, Body, RiseTransit);
+    const annualStart = localMidnightJd(swe, y + '-01-01', offset);
+    const annualEnd = localMidnightJd(swe, (y + 1) + '-01-01', offset);
+    const annualTransits = annualGrahaTransits(swe, annualStart, annualEnd, offset, Body, Flag);
+    const nextEvents = annualTransits.filter(event => {
+      const at = new Date(event.at).getTime();
+      return at >= utc.getTime() && at <= utc.getTime() + 30 * 86400000;
+    });
     return {
       engine: 'Swiss Ephemeris 2.10.03 WASM',
       engineVersion: version,
@@ -177,11 +259,11 @@ async function calculate(input = {}) {
         sun: { tropicalLongitude: Number(norm(tropicalSun.longitude).toFixed(8)), siderealLongitude: Number(norm(sidereal.sun).toFixed(8)) },
         moon: { tropicalLongitude: Number(norm(tropicalMoon.longitude).toFixed(8)), siderealLongitude: Number(norm(sidereal.moon).toFixed(8)) }
       },
-      limbs, grahas, kundali, endsAt,
+      limbs, grahas, kundali, endsAt, riseSet, annualTransits, nextEvents,
       ephemerisModels: models,
       accuracyNotice: models.every(x => x === 'swiss')
-        ? 'तिथि, नक्षत्र, योग, करण, ग्रह-स्थिति और लग्न Swiss Ephemeris की पूर्ण .se1 गणना से निकाले गए हैं। प्रकाशित काशी/ऋषिकेश पंचांग से पर्व-निर्णय और सूर्योदय-आधारित दिन-सीमा का स्वतंत्र मिलान अभी शेष है।'
-        : 'Swiss Ephemeris उपलब्ध न होने पर इस तारीख के लिए Moshier fallback उपयोग हुआ है। प्रकाशित काशी/ऋषिकेश पंचांग से पर्व-निर्णय और सूर्योदय-आधारित दिन-सीमा का स्वतंत्र मिलान अभी शेष है।'
+        ? 'तिथि, नक्षत्र, योग, करण, ग्रह-स्थिति, लग्न, सूर्योदय/सूर्यास्त, चन्द्रोदय/चन्द्रास्त और वार्षिक ग्रह-प्रवेश Swiss Ephemeris से निकाले गए हैं। प्रकाशित काशी/ऋषिकेश पंचांग से पर्व-निर्णय और स्थानीय नियमों का स्वतंत्र मिलान अभी शेष है।'
+        : 'इस तारीख के लिए Swiss Ephemeris में कुछ गणनाएँ Moshier fallback पर गई हैं। प्रकाशित काशी/ऋषिकेश पंचांग से पर्व-निर्णय और स्थानीय नियमों का स्वतंत्र मिलान अभी शेष है।'
     };
   } finally {
     swe.dispose();
