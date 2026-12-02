@@ -49,9 +49,26 @@ const ayanamshas = {
 };
 
 const observanceRules = {
-  smarta: { id: 'smarta', label: 'स्मार्त', status: 'planned_validation' },
-  vaishnava: { id: 'vaishnava', label: 'वैष्णव', status: 'planned_validation' },
-  braj: { id: 'braj', label: 'ब्रज', status: 'planned_validation' }
+  smarta: {
+    id: 'smarta', label: 'स्मार्त',
+    dayReference: 'local_sunrise_tithi',
+    rule: 'व्रत-तिथि का प्राथमिक निर्णय स्थानीय सूर्योदय पर विद्यमान तिथि से।',
+    status: 'reference_rule_defined_festival_validation_pending'
+  },
+  vaishnava: {
+    id: 'vaishnava', label: 'वैष्णव',
+    dayReference: 'arunodaya_and_sunrise',
+    arunodayaMinutesBeforeSunrise: 96,
+    rule: 'अरुणोदय (सूर्योदय से 96 मिनट पूर्व) और सूर्योदय पर दशमी-विद्धा/एकादशी की स्थिति; महाद्वादशी तथा पारण के लिए अलग निर्णय आवश्यक।',
+    status: 'reference_rule_defined_festival_validation_pending'
+  },
+  braj: {
+    id: 'braj', label: 'ब्रज',
+    dayReference: 'arunodaya_and_sunrise',
+    arunodayaMinutesBeforeSunrise: 96,
+    rule: 'ब्रज-वैष्णव परंपरा: अरुणोदय (96 मिनट पूर्व) और सूर्योदय की तिथि; दशमी-विद्धा, महाद्वादशी और पारण का पृथक निर्णय आवश्यक।',
+    status: 'reference_rule_defined_festival_validation_pending'
+  }
 };
 
 function resolveSelection(query = {}) {
@@ -75,8 +92,9 @@ module.exports = async (req, res) => {
       astronomicalBasis: 'Drik Ganita',
       siderealReference: 'Lahiri / Chitrapaksha',
       dailyReading: 'स्थानीय सूर्योदय पर लागू अंग',
+      observance: 'स्मार्त में सूर्योदय-तिथि; वैष्णव/ब्रज में अरुणोदय (96 मिनट पूर्व) और सूर्योदय की संयुक्त जाँच। एकादशी/महाद्वादशी/पारण के पूर्ण निर्णय को प्रकाशित वार्षिक पंचांग से सत्यापन के बाद ही प्रमाणित माना जाएगा.',
       lunarMonth: 'Purnimanta',
-      note: 'काशी विश्वनाथ पंचांग को ऋषिकेश पंचांग भी कहा जाता है; दोनों नामों के लिए एक ही प्रकाशित परंपरा रखी गई है। स्वतंत्र दृक विकल्प अलग है। वर्तमान खगोलीय सूत्र प्रारंभिक हैं और प्रकाशित पंचांग से संख्यात्मक सत्यापन बाकी है।'
+      note: 'काशी विश्वनाथ पंचांग को ऋषिकेश पंचांग भी कहा जाता है; दोनों नामों के लिए एक ही प्रकाशित परंपरा रखी गई है। स्वतंत्र दृक विकल्प अलग है। Swiss Ephemeris खगोलीय गणना का आधार है; प्रकाशित काशी/ऋषिकेश पंचांग से संख्यात्मक तुलना और स्थानीय व्रत-निर्णय का सत्यापन अलग से आवश्यक है।'
     }
   });
 };
