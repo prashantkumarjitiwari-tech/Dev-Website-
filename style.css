@@ -498,3 +498,64 @@ section h2{
 #services.section-title + .grid {
   margin-top: 0 !important;
 }
+
+
+/* White–Blue visual refresh */
+:root {
+  --brand-blue: #174ea6;
+  --brand-blue-dark: #10356f;
+  --brand-sky: #eaf4ff;
+  --brand-sky-soft: #f5f9ff;
+  --brand-text: #183153;
+}
+body {
+  background: var(--brand-sky-soft);
+  color: var(--brand-text);
+}
+nav {
+  background: linear-gradient(110deg, #10356f, #1d5fb8);
+  color: #fff;
+}
+.menu a { color: #fff; }
+.hero {
+  background-image: linear-gradient(rgba(10,35,75,.58), rgba(10,35,75,.58)), url("assets/profile.jpg");
+}
+.hero h2 { color: #d8ebff; }
+.btn, button, #consultation-form button, .download-btn {
+  background: var(--brand-blue);
+  color: #fff;
+}
+.btn:hover, button:hover, #consultation-form button:hover, .download-btn:hover {
+  background: var(--brand-blue-dark);
+}
+section { background: transparent; }
+section h2 { color: var(--brand-blue-dark); }
+.card, .box, .audio-card, .pdf-container {
+  background: #fff;
+  border: 1px solid #d8e8fb;
+  box-shadow: 0 8px 24px rgba(23,78,166,.09);
+}
+.card h3, .pdf-container h3 { color: var(--brand-blue); }
+.card:hover { box-shadow: 0 14px 30px rgba(23,78,166,.15); }
+footer {
+  background: linear-gradient(110deg, #10356f, #174ea6);
+  color: #fff;
+}
+.about-content { color: #243b5a; }
+.intro-lead { color: var(--brand-blue); }
+.intro-highlights {
+  background: #f1f7ff;
+  border-left-color: var(--brand-blue);
+}
+.intro-highlights h3 { color: var(--brand-blue-dark); }
+.pdf-container { border-color: #d8e8fb; border-top-color: var(--brand-blue); }
+.read-btn { background: #dcecff; color: var(--brand-blue-dark); }
+.read-btn:hover { background: #c8e0ff; }
+.social-links a { color: var(--brand-blue); }
+#consultation-form input, #consultation-form select, #consultation-form textarea {
+  border-color: #c8dcf4;
+  background: #fff;
+}
+@media (max-width: 768px) {
+  nav { background: linear-gradient(110deg, rgba(16,53,111,.97), rgba(29,95,184,.97)); }
+}
