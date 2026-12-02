@@ -259,10 +259,16 @@ module.exports = async (req, res) => {
       calculated.ayanamsha.status = swiss.ayanamsha.status;
       calculated.engine = swiss.engine;
       calculated.engineVersion = swiss.engineVersion;
+      const swissOnly = swiss.ephemerisModels.every(model => model === 'swiss');
       ephemeris = {
-        available: true, engine: swiss.engine, version: swiss.engineVersion,
-        source: swiss.ephemerisModels, data: { loaded: ['sepl_18.se1', 'semo_18.se1'] },
-        note: 'ग्रह-स्थिति, लग्न, तिथि, नक्षत्र, योग, करण, सूर्योदय/सूर्यास्त, चन्द्रोदय/चन्द्रास्त और ग्रह-प्रवेश Swiss Ephemeris से निकाले गए हैं।'
+        available: true,
+        status: swissOnly ? 'full_swiss_ephemeris' : 'moshier_fallback_detected',
+        engine: swiss.engine, version: swiss.engineVersion,
+        source: swiss.ephemerisModels,
+        data: { loaded: ['sepl_18.se1', 'semo_18.se1'], coverage: '1800-2399 CE' },
+        note: swissOnly
+          ? 'ग्रह-स्थिति, तिथि, नक्षत्र, योग, करण और ग्रह-प्रवेश की गणना Swiss Ephemeris डेटा से हुई है।'
+          : 'Swiss Ephemeris इंजन सक्रिय है, लेकिन कुछ ग्रह-स्थितियों में डेटा कवरेज के कारण Moshier fallback उपयोग हुआ है।'
       };
     } catch (swissError) {
       ephemeris = { available: false, engine: 'meeus-fallback', error: swissError.message, note: 'Swiss Ephemeris लोड नहीं हुआ; गणना में प्रारंभिक Meeus सूत्र fallback के रूप में उपयोग हुए।' };
@@ -328,7 +334,7 @@ module.exports = async (req, res) => {
       engine: ephemeris.available ? ephemeris.engine : calculated.engine,
       engineVersion: ephemeris.available ? ephemeris.version : calculated.engineVersion,
       ephemeris,
-      accuracyNotice: (ephemeris.available ? ephemeris.note + ' कुछ स्थानीय दैनिक काल, वर्ज्य/भद्रा नियम और पंचांग-परंपरा के निर्णयों का स्वतंत्र सत्यापन शेष है।' : ephemeris.note + ' ' + calculated.accuracyNotice),
+      accuracyNotice: (ephemeris.available ? ephemeris.note + ' सूर्योदय/सूर्यास्त, चन्द्रोदय/चन्द्रास्त Swiss rise/set गणना से हैं; स्थानीय दैनिक काल, वर्ज्य/भद्रा और पर्व-निर्णय का प्रकाशित पंचांग से सत्यापन शेष है।' : ephemeris.note + ' ' + calculated.accuracyNotice),
       updatedAt: new Date().toISOString()
     });
   } catch (error) {
