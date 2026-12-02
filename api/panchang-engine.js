@@ -9,8 +9,6 @@ module.exports = async (req, res) => {
   try {
     const q = req.query || {};
     const selected = resolveSelection(q);
-    // Kashi Vishwanath / Hrishikesh uses Lahiri. Other selectable modes
-    // are passed to Swiss Ephemeris by the adapter.
     const isPublishedProfile = selected.profile.id === 'kashi_vishwanath' || selected.profile.id === 'rishikesh';
     const ayanamsha = isPublishedProfile ? 'lahiri' : selected.ayanamsha.id;
     const input = {
@@ -22,13 +20,23 @@ module.exports = async (req, res) => {
       ayanamsha
     };
 
+    // Keep the existing sunrise/moonrise and ingress fields available for the
+    // current UI. Those supplemental fields remain explicitly approximate
+    // until they too are moved onto Swiss Ephemeris.
+    const provisional = astronomy.calculate(input);
     let result;
     try {
-      result = await swissAstronomy.calculate(input);
+      const precise = await swissAstronomy.calculate(input);
+      result = {
+        ...provisional,
+        ...precise,
+        riseSet: provisional.riseSet,
+        nextEvents: provisional.nextEvents,
+        supplementalApproximate: ['सूर्योदय/सूर्यास्त/चन्द्रोदय/चन्द्रास्त', 'अगली राशि-प्रवेश घटनाएँ']
+      };
+      result.accuracyNotice += ' सूर्योदय/चन्द्रोदय और अगली राशि-प्रवेश घटनाएँ अभी पुराने अनुमानित मॉड्यूल से आती हैं; इन्हें Swiss Ephemeris पर स्थानांतरित करना बाकी है।';
     } catch (swissError) {
-      // Keep the endpoint available if the WASM package/data cannot initialise,
-      // but never disguise the lower-precision fallback.
-      result = astronomy.calculate(input);
+      result = provisional;
       result.engine = 'independent-meeus-lite-fallback';
       result.precisionFallbackReason = swissError.message || 'Swiss Ephemeris unavailable';
       result.accuracyNotice = 'Swiss Ephemeris प्रारम्भ नहीं हो सका; इस उत्तर में केवल प्रारंभिक Meeus-lite fallback है। इसे धार्मिक निर्णय का अंतिम आधार न मानें।';
