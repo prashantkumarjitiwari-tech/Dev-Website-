@@ -125,32 +125,86 @@ function siderealSolarSign(jd,system){
   return Math.floor((((tropical-ay)%360)+360)%360/30);
 }
 
-// उत्तर भारतीय बृहस्पति-संवत्सर: भारत मौसम विज्ञान विभाग के
-// राष्ट्रीय पंचांग (2026-27) की Barhaspatya Varsha तालिका में
-// उत्तर भारतीय उपयोग हेतु 54वाँ संवत्सर 'रौद्र' 07-05-2026 से दिया है.
-// पारंपरिक mean Jovian year लगभग 361 दिन 0 घंटा 38 मिनट (361.0267 दिन).
-// IMD तालिका तारीख देती है, सटीक क्षण नहीं; इसलिए anchor उस IST दिन के
-// आरम्भ पर है और समय-सीमा की सूक्ष्मता लगभग एक दिन तक सीमित है.
-const JOVIAN_YEAR_DAYS = 361.0267;
-const NORTH_SAMVATSARA_ANCHOR = astronomy.julianDay(new Date(Date.UTC(2026, 4, 6, 18, 30, 0)));
-const NORTH_SAMVATSARA_ANCHOR_INDEX = 53; // 54वाँ: रौद्र
-function northIndianSamvatsara(jd) {
-  const cycleStep = Math.floor((jd - NORTH_SAMVATSARA_ANCHOR) / JOVIAN_YEAR_DAYS);
-  const index = ((NORTH_SAMVATSARA_ANCHOR_INDEX + cycleStep) % 60 + 60) % 60;
-  const start = NORTH_SAMVATSARA_ANCHOR + cycleStep * JOVIAN_YEAR_DAYS;
+// उत्तर भारतीय बृहस्पति-संवत्सर: सूर्य-सिद्धान्त के बीज-सहित नियम
+// (The Hindu Calendar, Art. 59c). गणना apparent मेष-संक्रान्ति से होती है:
+// (Kali-expired × 117 − 60) / 10000; पूर्ण भाग को Kali-वर्ष + 27 में जोड़कर
+// 60 से भाग देने पर उस सौर वर्ष के आरम्भ का संवत्सर मिलता है।
+// शेषांश से वर्तमान संवत्सर के अंत तक का समय:
+// ((10000 − शेष) × 361 / 10000) दिन + 15 पला.
+const JOVIAN_YEAR_DAYS = 361.034651064; // Surya-Siddhanta with-bija: 4332.415812768 / 12
+function apparentMeshaIngress(year, system) {
+  const start = astronomy.julianDay(new Date(Date.UTC(year, 3, 1)));
+  let lo = start, previous = siderealSolarSign(start, system);
+  for (let step = 1; step <= 24 * 4; step++) {
+    const hi = start + step / 4;
+    const sign = siderealSolarSign(hi, system);
+    if (previous === 11 && sign === 0) {
+      let a = lo, b = hi;
+      for (let i = 0; i < 44; i++) {
+        const mid = (a + b) / 2;
+        if (siderealSolarSign(mid, system) === 11) a = mid;
+        else b = mid;
+      }
+      return (a + b) / 2;
+    }
+    lo = hi;
+    previous = sign;
+  }
+  throw new Error('मेष संक्रान्ति का क्षण नहीं निकाला जा सका।');
+}
+function suryaSiddhantaMeshaRule(solarYear, system) {
+  const mesha = apparentMeshaIngress(solarYear, system);
+  // मेष-संक्रान्ति पर चल रहे Kali-वर्ष का expired year.
+  const kaliExpired = solarYear + 3101;
+  const numerator = kaliExpired * 117 - 60;
+  const quotient = Math.floor(numerator / 10000);
+  const remainder = numerator - quotient * 10000;
+  const ordinal = ((quotient + kaliExpired + 27) % 60 + 60) % 60 || 60;
+  const baseIndex = ordinal - 1;
+  const daysToEnd = ((10000 - remainder) * 361 / 10000) + (15 / 3600);
+  return {
+    mesha,
+    baseIndex,
+    baseEnd: mesha + daysToEnd,
+    kaliExpired,
+    quotient,
+    remainder
+  };
+}
+function northIndianSamvatsara(jd, system='lahiri') {
+  const date = new Date((jd - 2440587.5) * 86400000);
+  let solarYear = date.getUTCFullYear();
+  let rule = suryaSiddhantaMeshaRule(solarYear, system);
+  if (jd < rule.mesha) {
+    solarYear -= 1;
+    rule = suryaSiddhantaMeshaRule(solarYear, system);
+  }
+  let index, start, end;
+  if (jd < rule.baseEnd) {
+    index = rule.baseIndex;
+    const previous = suryaSiddhantaMeshaRule(solarYear - 1, system);
+    start = previous.baseEnd;
+    end = rule.baseEnd;
+  } else {
+    index = (rule.baseIndex + 1) % 60;
+    start = rule.baseEnd;
+    const next = suryaSiddhantaMeshaRule(solarYear + 1, system);
+    end = next.baseEnd;
+    // यदि किसी गणना-परंपरा में सौर-वर्ष की सीमा पर expunction हो,
+    // तो अगली सिद्धान्तीय सीमा तक वही 60-वर्षीय क्रम सुरक्षित रखें।
+    if (next.baseIndex !== index) end = start + JOVIAN_YEAR_DAYS;
+  }
   return {
     name: SAMVATSARA_NAMES[index],
     index,
     start,
-    end: start + JOVIAN_YEAR_DAYS,
-    basis: 'उत्तर भारतीय बृहस्पति-संवत्सर; IMD राष्ट्रीय पंचांग 2026-27 के 07-05-2026 रौद्र संदर्भ और पारंपरिक औसत बृहस्पति-वर्ष पर आधारित; आरम्भ-क्षण की सूक्ष्मता तारीख-स्तर की',
-    status: 'imd_date_anchor_mean_jovian_year_date_precision'
+    end,
+    basis: 'सूर्य-सिद्धान्त बीज-सहित नियम (Kali × 117 − 60; हर 10000; 361 दिन + 15 पला), apparent मेष-संक्रान्ति से',
+    status: 'surya_siddhanta_with_bija'
   };
 }
 function chaitraSamvatsaraBounds(jd,system){
-  // Annual transit chart follows the same North Indian Samvatsara interval
-  // displayed for Kashi/Hrishikesh, not a Chaitra lunar-year approximation.
-  const period = northIndianSamvatsara(jd);
+  const period = northIndianSamvatsara(jd,system);
   return { start: period.start, end: period.end, samvatsara: period.name, status: period.status };
 }
 
@@ -177,7 +231,7 @@ function traditionalCalendar(date, calculated, monthSystem = 'purnimanta') {
   const namingSolarSign=(purnimanta && tithiIndex>=15)?nextSolarSign:solarSign;
   const monthIndex=(namingSolarSign+1)%12;
   const vikramSamvat=year+((monthIndex===11&&month<=3)?56:57);
-  const samvatsaraInfo=northIndianSamvatsara(jd);
+  const samvatsaraInfo=northIndianSamvatsara(jd,system);
   // दक्षिण भारतीय 60-वर्षीय चांद्र-सौर गणना: शक वर्ष + 11,
   // शेषफल 0-आधारित सूची-सूचक है (शक 1948 = पराभव).
   // नया नाम चैत्र शुक्ल प्रतिपदा/उगादि से लागू होता है.
@@ -205,7 +259,7 @@ function traditionalCalendar(date, calculated, monthSystem = 'purnimanta') {
     adhikaMasa:adhika,
     lunationStart:jdIso(previousNewMoon),
     nextLunationStart:jdIso(nextNewMoon),
-    note:'चन्द्र मास अमावस्या-सीमा और सूर्य की राशि से निकाला गया है; अधिक मास की पहचान प्रारंभिक है। उत्तर भारतीय बृहस्पति-संवत्सर IMD राष्ट्रीय पंचांग 2026-27 में दिए 07-05-2026 के रौद्र आरम्भ-दिन और पारंपरिक औसत बृहस्पति-वर्ष से निकाला गया है; IMD तालिका में आरम्भ का सटीक समय प्रकाशित नहीं है। पर्व-व्रत/एकादशी निर्णय अभी प्रकाशित काशी-ऋषिकेश नियमों से पूर्णतः प्रमाणित नहीं है।'
+    note:'चन्द्र मास अमावस्या-सीमा और सूर्य की राशि से निकाला गया है; अधिक मास की पहचान प्रारंभिक है। उत्तर भारतीय बृहस्पति-संवत्सर सूर्य-सिद्धान्त के बीज-सहित सूत्र और apparent मेष-संक्रान्ति से निकाला गया है। पर्व-व्रत/एकादशी निर्णय अभी प्रकाशित काशी-ऋषिकेश नियमों से पूर्णतः प्रमाणित नहीं है।'
   };
 }
 function dateShift(date, days) {
