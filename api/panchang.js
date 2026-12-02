@@ -196,7 +196,7 @@ function tithiIndexAt(intervals, instant) {
   const hit = (intervals || []).find(x => time >= Date.parse(x.start) && time < Date.parse(x.end));
   return hit ? hit.index : null;
 }
-function calculateEkadashiObservance(date, latitude, longitude, tithiIntervals, nakshatraIntervals) {
+function calculateEkadashiObservance(date, latitude, longitude, tithiIntervals, nakshatraIntervals, observance='braj') {
   if (!Array.isArray(tithiIntervals) || !tithiIntervals.length || !Array.isArray(nakshatraIntervals) || !nakshatraIntervals.length)
     return {status:'unavailable',note:'स्विस एफेमेरिस की तिथि/नक्षत्र सीमाएँ उपलब्ध नहीं; व्रत-निर्णय रोका गया।'};
   const indexAt=(intervals,instant)=>{const time=Date.parse(instant);const hit=intervals.find(x=>time>=Date.parse(x.start)&&time<Date.parse(x.end));return hit?hit.index:null;};
@@ -240,7 +240,10 @@ function calculateEkadashiObservance(date, latitude, longitude, tithiIntervals, 
   // A Mahadvadashi fast replaces the ordinary Vaishnava Ekadashi fast on the preceding day.
   const vaishnavaFinal=vaishnava.filter(x=>!mahaDates.has(x.date));
   for(const item of maha)vaishnavaFinal.push({date:item.date,rule:item.type+' महाद्वादशी; वैष्णव उपवास',type:item.type,fastingTithi:item.fastingTithi});
-  return {status:'calculated',arunodayaMinutes:96,smartha,vaishnava:vaishnavaFinal.sort((a,b)=>a.date.localeCompare(b.date)),
+  const selectedList=observance==='smarta'?smartha:observance==='vaishnava'?vaishnavaFinal:[...smartha,...vaishnavaFinal].sort((a,b)=>a.date.localeCompare(b.date));
+  const selectedLabel=observance==='smarta'?'स्मार्त':observance==='vaishnava'?'वैष्णव':'ब्रज (स्मार्त एवं वैष्णव)';
+  return {status:'calculated',arunodayaMinutes:96,observance:selectedLabel,selectedDecision:selectedList,
+    smartha,vaishnava:vaishnavaFinal.sort((a,b)=>a.date.localeCompare(b.date)),
     mahadvadashi:{status:'calculated',items:maha,types:['उन्मीलनी','व्यञ्जुली','त्रिस्पृशा','पक्षवर्धिनी','जया','विजया','जयन्ती','पापनाशिनी']},
     days,method:'Swiss Ephemeris tithi/nakshatra boundaries + location-specific sunrise + 96-minute Arunodaya',
     convention:'GCal/Vaishnava sunrise-sequence criteria; regional Smarta and sampradaya variations may differ.',
@@ -362,7 +365,7 @@ module.exports = async (req, res) => {
     };
     const inauspicious = calculateBhadraAndVarjya(date, calculated.ayanamsha.system, calculated.angaIntervals);
     const traditional = traditionalCalendar(date, calculated);
-    const ekadashi = calculateEkadashiObservance(date, location.latitude, location.longitude, calculated.tithiIntervals, calculated.nakshatraIntervals);
+    const ekadashi = calculateEkadashiObservance(date, location.latitude, location.longitude, calculated.tithiIntervals, calculated.nakshatraIntervals, observance);
     const annualGrahaTransits=samvatsaraBounds?(calculated.annualTransits || astronomy.samvatsaraGrahaTransits(samvatsaraBounds.start,samvatsaraBounds.end,calculated.ayanamsha.system,TZ_OFFSET)):[];
     if(samvatsaraBounds){
       traditional.samvatsaraPeriod={start:jdIso(samvatsaraBounds.start),end:jdIso(samvatsaraBounds.end)};
