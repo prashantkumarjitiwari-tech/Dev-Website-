@@ -1,8 +1,6 @@
 'use strict';
 
-// Kashi Vishwanath Panchang is also commonly called Hrishikesh Panchang.
-// Keep both UI choices for convenience, but point them to the same
-// documented publication lineage rather than inventing two different formulae.
+// Use one canonical profile for the Kashi Vishwanath (Hrishikesh) Panchang tradition.
 const profiles = {
   kashi_vishwanath: {
     id: 'kashi_vishwanath',
@@ -14,19 +12,7 @@ const profiles = {
     monthSystem: 'purnimanta',
     dayBoundary: 'local_sunrise',
     status: 'implemented_provisional',
-    description: 'काशी विश्वनाथ / ऋषिकेश पंचांग परंपरा; दृक-लाहिड़ी आधार। प्रकाशित संस्करण से परीक्षण जारी।'
-  },
-  rishikesh: {
-    id: 'rishikesh',
-    label: 'ऋषिकेश पंचांग',
-    canonicalId: 'kashi_vishwanath_hrishikesh',
-    aliasOf: 'kashi_vishwanath',
-    calculation: 'drik',
-    ayanamsha: 'lahiri',
-    monthSystem: 'purnimanta',
-    dayBoundary: 'local_sunrise',
-    status: 'alias_same_publication',
-    description: 'काशी विश्वनाथ पंचांग का प्रचलित दूसरा नाम (ऋषिकेश पंचांग); अलग गणितीय पद्धति नहीं।'
+    description: 'काशी विश्वनाथ (ऋषिकेश) पंचांग परंपरा; दृक-लाहिड़ी आधार। प्रकाशित संस्करण से परीक्षण जारी।'
   },
   drik: {
     id: 'drik',
