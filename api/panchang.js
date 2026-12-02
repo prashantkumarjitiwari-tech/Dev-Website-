@@ -235,7 +235,9 @@ function calculateEkadashiObservance(date, latitude, longitude, tithiIntervals, 
     }
   }
   const unique=list=>list.filter((item,index)=>list.findIndex(x=>x.date===item.date&&x.type===item.type)===index);
-  const maha=unique(mahadvadashi),mahaDates=new Set(maha.map(x=>x.date));
+  const maha=unique(mahadvadashi),mahaDates=new Set();
+  for(const item of maha){mahaDates.add(item.date);mahaDates.add(dateShift(item.date,-1));}
+  // A Mahadvadashi fast replaces the ordinary Vaishnava Ekadashi fast on the preceding day.
   const vaishnavaFinal=vaishnava.filter(x=>!mahaDates.has(x.date));
   for(const item of maha)vaishnavaFinal.push({date:item.date,rule:item.type+' महाद्वादशी; वैष्णव उपवास',type:item.type,fastingTithi:item.fastingTithi});
   return {status:'calculated',arunodayaMinutes:96,smartha,vaishnava:vaishnavaFinal.sort((a,b)=>a.date.localeCompare(b.date)),
