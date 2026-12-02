@@ -185,12 +185,31 @@ function traditionalCalendar(date, calculated, monthSystem = 'purnimanta') {
   const monthIndex=(namingSolarSign+1)%12;
   const vikramSamvat=year+((monthIndex===11&&month<=3)?56:57);
   const samvatsaraInfo=northIndianSamvatsara(jd,system);
-  // दक्षिण भारतीय 60-वर्षीय चांद्र-सौर गणना: शक वर्ष + 11,
-  // शेषफल 0-आधारित सूची-सूचक है (शक 1948 = पराभव).
-  // नया नाम चैत्र शुक्ल प्रतिपदा/उगादि से लागू होता है.
-  const sakaYear=year-((monthIndex===11&&month<=3)?79:78);
-  const southernSamvatsaraIndex=((sakaYear+11)%60+60)%60;
-  const southernSamvatsara=SAMVATSARA_NAMES[southernSamvatsaraIndex];
+  // दक्षिण भारतीय (मेषादि) 60-वर्षीय चक्र: नाम निरयण मेष-संक्रान्ति
+  // पर बदलता है। शक 1948 = पराभव (क्रमांक 40), 14 अप्रैल 2026.
+  const currentGregorianYear = new Date((jd - 2440587.5) * 86400000).getUTCFullYear();
+  const meshaSearchStart = jd - 370;
+  let meshaIngress = null;
+  let scanJd = meshaSearchStart;
+  let previousSign = siderealSolarSign(scanJd, system);
+  for (let step = 1; step <= 370 * 4; step++) {
+    const nextJd = meshaSearchStart + step / 4;
+    const nextSign = siderealSolarSign(nextJd, system);
+    if (previousSign === 11 && nextSign === 0) {
+      let lo = scanJd, hi = nextJd;
+      for (let i = 0; i < 42; i++) {
+        const mid = (lo + hi) / 2;
+        if (siderealSolarSign(mid, system) === 11) lo = mid;
+        else hi = mid;
+      }
+      meshaIngress = (lo + hi) / 2;
+    }
+    scanJd = nextJd;
+    previousSign = nextSign;
+  }
+  const southernSakaYear = currentGregorianYear - 78 - (meshaIngress !== null && jd < meshaIngress ? 1 : 0);
+  const southernSamvatsaraIndex = ((southernSakaYear + 11) % 60 + 60) % 60;
+  const southernSamvatsara = SAMVATSARA_NAMES[southernSamvatsaraIndex];
   const ritu=['वसन्त','वसन्त','ग्रीष्म','ग्रीष्म','वर्षा','वर्षा','शरद्','शरद्','हेमन्त','हेमन्त','शिशिर','शिशिर'][monthIndex];
   const ayana=(siderealSolarSign(jd,system)>=9||siderealSolarSign(jd,system)<=2)?'उत्तरायण':'दक्षिणायन';
   return {
