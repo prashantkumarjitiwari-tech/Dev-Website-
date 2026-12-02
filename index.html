@@ -1198,7 +1198,17 @@
         </div></div>
       </details>
 
-      <details class="panchang-topic">
+            <details class="panchang-topic">
+        <summary><span class="panchang-topic-icon">🙏</span><span class="panchang-topic-copy"><b>एकादशी एवं महाद्वादशी निर्णय</b><small>स्मार्त • वैष्णव • अष्ट महाद्वादशी</small></span><i class="fa-solid fa-chevron-down panchang-chevron"></i></summary>
+        <div class="panchang-topic-body"><div class="panchang-detail-grid">
+          <div class="panchang-detail-item panchang-detail-wide"><b>स्मार्त एकादशी</b><span id="panchang-ekadashi-smarta">गणना प्राप्त की जा रही है…</span></div>
+          <div class="panchang-detail-item panchang-detail-wide"><b>वैष्णव एकादशी / महाद्वादशी</b><span id="panchang-ekadashi-vaishnava">गणना प्राप्त की जा रही है…</span></div>
+          <div class="panchang-detail-item panchang-detail-wide"><b>महाद्वादशी का कारण</b><span id="panchang-ekadashi-maha">—</span></div>
+          <small class="panchang-detail-wide" style="color:#806b4d;line-height:1.6">सूर्योदय स्थानीय स्थान के अनुसार; अरुणोदय सूर्योदय से 96 मिनट पूर्व। स्मार्त और वैष्णव निर्णय अलग दिखाए गए हैं। क्षेत्रीय पंचांग-परंपरा में मतभेद सम्भव हैं।</small>
+        </div></div>
+      </details>
+
+<details class="panchang-topic">
         <summary><span class="panchang-topic-icon">✨</span><span class="panchang-topic-copy"><b>व्रत एवं पर्व</b><small>आज के धार्मिक पर्व और observance</small></span><i class="fa-solid fa-chevron-down panchang-chevron"></i></summary>
         <div class="panchang-topic-body"><div class="panchang-detail-grid">
           <div class="panchang-detail-item panchang-detail-wide"><b>आज के पर्व / व्रत</b><span id="panchang-festival">—</span></div>
@@ -4154,6 +4164,13 @@ document.addEventListener('toggle',function(event){
       const result=await response.json();
       if(!response.ok)throw new Error(result.error||'पंचांग उपलब्ध नहीं है');
       const d=result.data||{},t=result.traditional||{};
+      const ek=d.ekadashi||{};
+      const dateLabel=v=>{if(!v)return '';const [yy,mm,dd]=v.split('-').map(Number);return new Intl.DateTimeFormat('hi-IN',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(Date.UTC(yy,mm-1,dd)));};
+      const writeDates=items=>items?.length?items.map(x=>dateLabel(x.date)+(x.rule?' — '+x.rule:'')).join('\\n'):'आस-पास की गणना-अवधि में कोई एकादशी तिथि नहीं।';
+      set('panchang-ekadashi-smarta',writeDates(ek.smartha));
+      set('panchang-ekadashi-vaishnava',writeDates(ek.vaishnava));
+      const mahaItems=ek.mahadvadashi?.items||[];
+      set('panchang-ekadashi-maha',mahaItems.length?mahaItems.map(x=>dateLabel(x.date)+' — '+x.type+' ('+x.fastingTithi+') : '+x.rule).join('\\n'):'इस गणना-अवधि में महाद्वादशी योग नहीं।');
       [['panchang-detail-tithi',d.tithi],['panchang-detail-vara',d.vara],['panchang-detail-nakshatra',d.nakshatra],['panchang-detail-yoga',d.yoga],['panchang-detail-karana',d.karana]].forEach(([id,value])=>set(id,value));
       Object.keys(ids).forEach(k=>{if(['sunrise','sunset','moonrise','moonset'].includes(k))set(ids[k],time(d[k]));else set(ids[k],d[k]);});
       set('panchang-samvat',t.vikramSamvat);set('panchang-samvatsara',t.samvatsara);
