@@ -4604,6 +4604,45 @@ header .logo-text p,.logo-text p{color:#fff!important;text-shadow:0 1px 2px rgba
  .profile-cover-hero .profile-avatar{top:116px!important}
 }
 
+
+/* COVER VISIBILITY FIX: transparent image window above ivory profile panel */
+.profile-cover-hero{
+ position:relative!important;isolation:isolate!important;
+ overflow:visible!important;background:transparent!important;
+}
+.profile-cover-banner{
+ display:block!important;visibility:visible!important;opacity:1!important;
+ position:absolute!important;z-index:0!important;top:0!important;left:0!important;right:0!important;
+ height:clamp(190px,27vw,290px)!important;
+ background-image:url('/dev-tiwari-cover.webp.png')!important;
+ background-size:cover!important;background-repeat:no-repeat!important;
+ background-position:center 45%!important;border-radius:22px 22px 0 0!important;
+}
+.profile-cover-shade{display:block!important;opacity:.12!important}
+.profile-cover-content{
+ position:relative!important;z-index:1!important;
+ min-height:clamp(270px,34vw,365px)!important;
+ padding:clamp(205px,27vw,285px) clamp(22px,5vw,58px) 22px!important;
+ background:linear-gradient(180deg,transparent 0 clamp(190px,27vw,290px),#fffdf8 clamp(190px,27vw,290px) 100%)!important;
+ border:1px solid rgba(184,139,58,.22)!important;
+ border-radius:22px!important;
+}
+@media(max-width:700px){
+ .profile-cover-banner{height:190px!important;border-radius:16px 16px 0 0!important}
+ .profile-cover-content{
+  display:block!important;min-height:0!important;
+  padding:210px 16px 18px!important;
+  background:linear-gradient(180deg,transparent 0 190px,#fffdf8 190px 100%)!important;
+ }
+}
+@media(max-width:390px){
+ .profile-cover-banner{height:170px!important}
+ .profile-cover-content{
+  padding:190px 13px 16px!important;
+  background:linear-gradient(180deg,transparent 0 170px,#fffdf8 170px 100%)!important;
+ }
+}
+
 </style>
 
 </body>
