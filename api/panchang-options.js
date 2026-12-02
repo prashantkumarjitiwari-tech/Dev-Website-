@@ -83,8 +83,13 @@ module.exports = async (req, res) => {
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
   const q = req.query || {};
   const selected = resolveSelection(q);
+  const lat = Number(q.lat), lon = Number(q.lon);
+  const custom = Number.isFinite(lat) && Number.isFinite(lon) && lat >= 6 && lat <= 38 && lon >= 68 && lon <= 98;
+  const location = custom
+    ? { name: String(q.location || 'चयनित स्थान').trim().slice(0,100) || 'चयनित स्थान', latitude: lat, longitude: lon, timezone: 'Asia/Kolkata' }
+    : { name: 'श्रीधाम वृंदावन', latitude: 27.565, longitude: 77.659, timezone: 'Asia/Kolkata' };
   return res.status(200).json({
-    location: { name: 'श्रीधाम वृंदावन', latitude: 27.565, longitude: 77.659, timezone: 'Asia/Kolkata' },
+    location,
     defaults: { profile: 'kashi_vishwanath', ayanamsha: 'lahiri', observance: 'braj' },
     selected,
     options: { profiles: Object.values(profiles), ayanamshas: Object.values(ayanamshas), observanceRules: Object.values(observanceRules) },
