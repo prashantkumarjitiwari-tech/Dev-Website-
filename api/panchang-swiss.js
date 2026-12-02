@@ -107,7 +107,7 @@ function annualGrahaTransits(swe, startJd, endJd, offset, Body, Flag) {
   for (const [name, body] of bodies) {
     let previousJd = startJd;
     let previousSign = Math.floor(longitudeAt(body, previousJd) / 30);
-    for (let t = startJd + 0.25; t <= endJd + 1e-8; t += 0.25) {
+    for (let t = startJd + 0.5; t <= endJd + 1e-8; t += 0.5) {
       const currentJd = Math.min(t, endJd);
       const currentSign = Math.floor(longitudeAt(body, currentJd) / 30);
       if (currentSign !== previousSign) {
