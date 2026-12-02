@@ -42,8 +42,8 @@ const choghadiya={
   5:['चर','लाभ','अमृत','काल','शुभ','रोग','उद्वेग'],
   6:['काल','शुभ','रोग','उद्वेग','चर','लाभ','अमृत']
 };
-function calculate(date) {
-  const sunrise=solarEvent(date,true), sunset=solarEvent(date,false);
+function calculate(date, solarTimes = {}) {
+  const sunrise=solarTimes.sunrise || solarEvent(date,true), sunset=solarTimes.sunset || solarEvent(date,false);
   if(!sunrise||!sunset)throw new Error('सूर्योदय/सूर्यास्त इस स्थान के लिए निर्धारित नहीं हो सके');
   const [y,m,d]=date.split('-').map(Number), dow=new Date(Date.UTC(y,m-1,d)).getUTCDay();
   const dayMs=new Date(sunset)-new Date(sunrise), nightMs=24*60*60000-dayMs, unit=dayMs/8/60000;
