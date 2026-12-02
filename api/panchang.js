@@ -280,11 +280,18 @@ module.exports = async (req, res) => {
     } catch (swissError) {
       ephemeris = { available: false, engine: 'meeus-fallback', error: swissError.message, note: 'Swiss Ephemeris लोड नहीं हुआ; गणना में प्रारंभिक Meeus सूत्र fallback के रूप में उपयोग हुए।' };
     }
+    // Calculate solar rise/set independently with the location-aware NOAA
+    // solar equation. Do not feed Swiss riseTransit results here: the wrapper's
+    // returned crossing can be associated with the wrong local day in some
+    // cases, producing inverted-looking times (e.g. 16:34 / 03:10).
     const day = daily.calculate(date, {
-      latitude: location.latitude, longitude: location.longitude, timezone: TZ_OFFSET,
-      sunrise: calculated.riseSet && calculated.riseSet.sun && calculated.riseSet.sun.rise,
-      sunset: calculated.riseSet && calculated.riseSet.sun && calculated.riseSet.sun.set
+      latitude: location.latitude, longitude: location.longitude, timezone: TZ_OFFSET
     });
+    if (!calculated.riseSet) calculated.riseSet = {};
+    calculated.riseSet.sun = {
+      rise: day.sunrise, set: day.sunset,
+      method: 'NOAA solar position equation; local India date and IST'
+    };
     const inauspicious = calculateBhadraAndVarjya(date, calculated.ayanamsha.system, calculated.angaIntervals);
     const traditional = traditionalCalendar(date, calculated);
     const annualGrahaTransits=samvatsaraBounds?(calculated.annualTransits || astronomy.samvatsaraGrahaTransits(samvatsaraBounds.start,samvatsaraBounds.end,calculated.ayanamsha.system,TZ_OFFSET)):[];
@@ -305,6 +312,7 @@ module.exports = async (req, res) => {
       karanaEnd: calculated.endsAt.karana,
       sunrise: formatTime(day.sunrise),
       sunset: formatTime(day.sunset),
+      sunriseSunsetMethod: 'NOAA solar position equation (location-based, IST)',
       moonrise: formatTime(calculated.riseSet && calculated.riseSet.moon && calculated.riseSet.moon.rise),
       moonset: formatTime(calculated.riseSet && calculated.riseSet.moon && calculated.riseSet.moon.set),
       rahuKaal: formatRange(day.periods.rahuKaal),
@@ -342,7 +350,7 @@ module.exports = async (req, res) => {
       engine: ephemeris.available ? ephemeris.engine : calculated.engine,
       engineVersion: ephemeris.available ? ephemeris.version : calculated.engineVersion,
       ephemeris,
-      accuracyNotice: (ephemeris.available ? ephemeris.note + ' सूर्योदय/सूर्यास्त, चन्द्रोदय/चन्द्रास्त Swiss rise/set गणना से हैं; स्थानीय दैनिक काल, वर्ज्य/भद्रा और पर्व-निर्णय का प्रकाशित पंचांग से सत्यापन शेष है।' : ephemeris.note + ' ' + calculated.accuracyNotice),
+      accuracyNotice: (ephemeris.available ? ephemeris.note + ' सूर्योदय/सूर्यास्त स्थान-आधारित NOAA सौर गणना से हैं; चन्द्रोदय/चन्द्रास्त Swiss rise/set से हैं। स्थानीय दैनिक काल, वर्ज्य/भद्रा और पर्व-निर्णय का प्रकाशित पंचांग से सत्यापन शेष है।' : ephemeris.note + ' ' + calculated.accuracyNotice),
       updatedAt: new Date().toISOString()
     });
   } catch (error) {
