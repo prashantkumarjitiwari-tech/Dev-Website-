@@ -71,7 +71,7 @@ function karanaName(n) {
   return KARANAS[(n - 1) % 7];
 }
 
-async function createEngine() {
+async function createEngine(ayanamsha = 'lahiri') {
   const lib = await import('@kuntay/swisseph');
   const { createSwissEph, Body, Flag, Ayanamsa } = lib;
   const files = {};
@@ -80,7 +80,9 @@ async function createEngine() {
     files[file] = new Uint8Array(fs.readFileSync(require.resolve('@kuntay/swisseph-data/' + file)));
   }
   const swe = await createSwissEph({ files });
-  swe.setSiderealMode(Ayanamsa.Lahiri);
+  const siderealMode = ayanamsha === 'raman' ? Ayanamsa.Raman
+    : ayanamsha === 'kp' ? Ayanamsa.KrishnamurtiVp291 : Ayanamsa.Lahiri;
+  swe.setSiderealMode(siderealMode);
   return { swe, Body, Flag, version: swe.version };
 }
 
@@ -91,7 +93,8 @@ async function calculate(input = {}) {
   const [hh, mm, ss = 0] = timeText.split(':').map(Number);
   const offset = input.timezone === undefined ? 5.5 : Number(input.timezone);
   const utc = new Date(Date.UTC(y, m - 1, d, hh, mm, ss) - offset * 3600000);
-  const { swe, Body, Flag, version } = await createEngine();
+  const ayanamshaSystem = String(input.ayanamsha || 'lahiri').toLowerCase();
+  const { swe, Body, Flag, version } = await createEngine(ayanamshaSystem);
   try {
     const jd = swe.julianDay(
       utc.getUTCFullYear(), utc.getUTCMonth() + 1, utc.getUTCDate(),
@@ -170,7 +173,7 @@ async function calculate(input = {}) {
       engineVersion: version,
       julianDay: Number(jd.toFixed(8)),
       utc: utc.toISOString(),
-      ayanamsha: { system: 'lahiri', degrees: Number(ay.toFixed(8)), status: 'Swiss Ephemeris' },
+      ayanamsha: { system: ayanamshaSystem, degrees: Number(ay.toFixed(8)), status: 'Swiss Ephemeris' },
       positions: {
         sun: { tropicalLongitude: Number(norm(tropicalSun.longitude).toFixed(8)), siderealLongitude: Number(norm(sidereal.sun).toFixed(8)) },
         moon: { tropicalLongitude: Number(norm(tropicalMoon.longitude).toFixed(8)), siderealLongitude: Number(norm(sidereal.moon).toFixed(8)) }
