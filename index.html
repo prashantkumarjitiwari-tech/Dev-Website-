@@ -4396,6 +4396,94 @@ html body input::placeholder, html body textarea::placeholder {
   color:#687d92!important;opacity:1!important;
 }
 
+
+/* === FINAL BRAND, PROFILE & BLUE-CARD READABILITY === */
+/* Website name: premium gold, never blue */
+header .logo-text h2,
+.logo-text h2 {
+  color:#f5d58a!important;
+  background:linear-gradient(90deg,#fff0bd 0%,#e5b95f 48%,#fff0bd 100%);
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;
+  font-weight:800!important;
+  text-shadow:0 1px 10px rgba(75,45,8,.28)!important;
+  line-height:1.25!important;
+}
+header .logo-text p{color:#fff3d5!important}
+.logo-container{min-width:0;max-width:100%}
+.logo-text{min-width:0}
+.logo-text h2{overflow:visible;white-space:normal}
+
+/* Give the profile/name area its own warm, royal identity */
+.profile-cover-hero{position:relative;isolation:isolate}
+.profile-cover-content{
+  position:relative;z-index:2;
+  display:flex;align-items:center;gap:28px;
+  flex-wrap:wrap;
+}
+.profile-cover-copy{min-width:0;flex:1 1 360px}
+.profile-cover-copy h1,.hero h1{
+  color:#f1cc78!important;
+  background:linear-gradient(100deg,#fff0b8,#d9a441 52%,#fff0b8);
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;
+  text-shadow:0 2px 14px rgba(44,27,8,.25)!important;
+  font-weight:800!important;line-height:1.2!important;
+  overflow-wrap:anywhere;
+}
+.profile-cover-copy .subtitle,.hero p.subtitle{
+  color:#fff1cf!important;text-shadow:0 1px 5px rgba(0,0,0,.65)!important;
+}
+.profile-avatar{
+  flex:0 0 auto;border:4px solid #e5bd69!important;
+  box-shadow:0 0 0 5px rgba(255,239,190,.38),0 14px 32px rgba(73,45,10,.24)!important;
+}
+
+/* Blue cards and blue tiles: force every text element to white */
+.category-tile,
+.card.blue,.blue-card,.bg-blue,.bg-primary,
+[style*="background:#174"],[style*="background: #174"],
+[style*="background:#216"],[style*="background: #216"],
+[style*="background:#397"],[style*="background: #397"],
+[style*="background:#4b"],[style*="background: #4b"],
+[style*="background-color:#174"],[style*="background-color: #174"],
+[style*="background-color:#216"],[style*="background-color: #216"],
+[style*="background-color:#397"],[style*="background-color: #397"],
+[style*="background-color:#4b"],[style*="background-color: #4b"]{
+  color:#fff!important;
+}
+.category-tile *, .card.blue *, .blue-card *, .bg-blue *, .bg-primary *{
+  color:#fff!important;
+}
+.category-tile strong,.category-tile small,.category-tile span,
+.category-tile i{color:#fff!important}
+.category-tile{border:1px solid rgba(255,255,255,.28)!important}
+
+/* Keep ordinary white cards readable */
+.card:not(.blue):not(.blue-card),.grid-card:not(.blue-card),
+.pdf-container,.panel{
+  color:#26384b!important;
+}
+.card:not(.blue):not(.blue-card) p,
+.grid-card:not(.blue-card) p{color:#344b63!important}
+
+/* Desktop and mobile header/name must not collide */
+header{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.header-right{flex:0 0 auto;min-width:0}
+@media(max-width:700px){
+  header{align-items:center;gap:8px;padding:10px 12px!important}
+  .logo-container{flex:1 1 auto;min-width:0;gap:8px}
+  .logo-text{flex:1 1 auto;min-width:0}
+  .logo-text h2{font-size:clamp(10px,3.1vw,13px)!important;letter-spacing:0!important}
+  .logo-text p{font-size:9px!important}
+  .header-right{gap:5px;flex:0 0 auto}
+  .header-btn{padding:7px 8px!important;font-size:10px!important;white-space:nowrap}
+  .profile-cover-content{display:flex;flex-direction:column-reverse;align-items:center;text-align:center;gap:14px}
+  .profile-cover-copy{width:100%;flex:1 1 auto}
+  .profile-cover-copy h1,.hero h1{font-size:clamp(23px,6vw,32px)!important}
+  .profile-avatar{width:118px!important;height:118px!important;margin:0 auto!important}
+}
+
 </style>
 
 </body>
