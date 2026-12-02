@@ -1,6 +1,6 @@
 'use strict';
 
-// High-precision Panchang astronomy adapter.
+// High-precision Panchang astronomy adapter. Whole-sign houses are used consistently with sign-based bhava assignment.
 // Swiss Ephemeris is isolated per request because its sidereal mode and
 // ephemeris path are instance state. The 1800-2399 data files are bundled
 // by @kuntay/swisseph-data; outside that range the library reports Moshier.
@@ -299,7 +299,7 @@ async function calculate(input = {}) {
       retrograde: node.longitudeSpeed < 0, calculation: 'राहु के विपरीत', ephemeris: node.ephemeris
     });
 
-    const houses = swe.houses(jd, latitude, longitude, 'S', { flags: Flag.Sidereal });
+    const houses = swe.houses(jd, latitude, longitude, 'W', { flags: Flag.Sidereal });
     const lagna = norm(houses.ascendant);
     const lagnaIndex = Math.floor(lagna / 30);
     const kundali = {
