@@ -29,7 +29,7 @@ const profiles = {
 };
 
 const ayanamshas = {
-  lahiri: { id: 'lahiri', label: 'लाहिड़ी (चित्रपक्ष)', status: 'approximate_in_current_engine' },
+  lahiri: { id: 'lahiri', label: 'लाहिड़ी (चित्रपक्ष)', status: 'swiss_ephemeris_mode_with_approximate_fallback; published_reference_comparison_pending' },
   kp: { id: 'kp', label: 'के.पी. (Krishnamurti)', status: 'approximate_in_current_engine' },
   raman: { id: 'raman', label: 'रमन', status: 'approximate_in_current_engine' }
 };
