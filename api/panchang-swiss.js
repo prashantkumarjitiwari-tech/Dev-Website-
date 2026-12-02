@@ -313,6 +313,10 @@ async function calculate(input = {}) {
 
     const models = [...new Set(grahas.map(g => g.ephemeris))];
     const riseSet = riseSetForLocalDate(swe, dateText, latitude, longitude, offset, Body, RiseTransit);
+    // These two datasets are consumed by api/panchang.js for daily Bhadra/Varjya
+    // windows and lunar-month boundaries. Define them before returning the result.
+    const angaIntervals = dailyAngaIntervals(swe, dateText, offset, Body, Flag);
+    const lunation = lunationBoundaries(swe, jd, Body, Flag, offset);
     const annualStart = Number.isFinite(input.transitStartJd) ? input.transitStartJd : localMidnightJd(swe, y + '-01-01', offset);
     const annualEnd = Number.isFinite(input.transitEndJd) ? input.transitEndJd : localMidnightJd(swe, (y + 1) + '-01-01', offset);
     const cacheKey = [annualStart.toFixed(5), annualEnd.toFixed(5), offset, ayanamshaSystem].join('|');
