@@ -186,6 +186,73 @@ function traditionalCalendar(date, calculated) {
     note:'चन्द्र मास अमावस्या-सीमा और सूर्य की राशि से निकाला गया है; अधिक मास की पहचान प्रारंभिक है। उत्तर भारतीय बृहस्पति-संवत्सर प्रकाशित दृक-पंचांग के 21-04-2026 15:53 IST संदर्भ से calibrated है। पर्व-व्रत/एकादशी निर्णय अभी प्रकाशित काशी-ऋषिकेश नियमों से पूर्णतः प्रमाणित नहीं है।'
   };
 }
+function dateShift(date, days) {
+  const [y,m,d] = date.split('-').map(Number);
+  const value = new Date(Date.UTC(y, m - 1, d + days));
+  return [value.getUTCFullYear(), String(value.getUTCMonth()+1).padStart(2,'0'), String(value.getUTCDate()).padStart(2,'0')].join('-');
+}
+function tithiIndexAt(intervals, instant) {
+  const time = new Date(instant).getTime();
+  const hit = (intervals || []).find(x => time >= Date.parse(x.start) && time < Date.parse(x.end));
+  return hit ? hit.index : null;
+}
+function calculateEkadashiObservance(date, latitude, longitude, intervals) {
+  if (!Array.isArray(intervals) || !intervals.length) {
+    return { status:'unavailable', note:'Swiss Ephemeris की तिथि-सीमा उपलब्ध नहीं है; एकादशी निर्णय नहीं किया गया।' };
+  }
+  const days = [];
+  for (let offset=-2; offset<=2; offset++) {
+    const localDate = dateShift(date, offset);
+    const solar = daily.calculate(localDate, { latitude, longitude, timezone: TZ_OFFSET });
+    if (!solar.sunrise) continue;
+    const sunrise = new Date(solar.sunrise);
+    const arunodaya = new Date(sunrise.getTime() - 96*60000);
+    days.push({
+      date: localDate,
+      sunrise: solar.sunrise,
+      arunodaya: arunodaya.toISOString(),
+      sunriseTithi: tithiIndexAt(intervals, solar.sunrise),
+      arunodayaTithi: tithiIndexAt(intervals, arunodaya.toISOString())
+    });
+  }
+  const ekadashiIndexes = [10,25];
+  const smartha = [];
+  const vaishnava = [];
+  for (let i=0; i<days.length; i++) {
+    const day = days[i];
+    if (ekadashiIndexes.includes(day.sunriseTithi)) {
+      // Smarta: Ekadashi must prevail at local sunrise. If it spans
+      // consecutive sunrises, the first sunrise is the Smarta observance.
+      const previous = days[i-1];
+      if (!previous || !ekadashiIndexes.includes(previous.sunriseTithi)) {
+        smartha.push({ date:day.date, tithi:day.sunriseTithi, rule:'उदयव्यापिनी एकादशी' });
+      }
+      if (ekadashiIndexes.includes(day.arunodayaTithi)) {
+        vaishnava.push({ date:day.date, tithi:day.sunriseTithi, rule:'शुद्धा एकादशी; अरुणोदय में एकादशी' });
+      } else {
+        const next = days[i+1];
+        if (next && (next.sunriseTithi === 11 || next.sunriseTithi === 26)) {
+          vaishnava.push({ date:next.date, tithi:next.sunriseTithi, rule:'दशमी अरुणोदय-वेध; द्वादशी पर गौण/वैष्णव उपवास' });
+        }
+      }
+    }
+  }
+  const unique = list => list.filter((item,index) => list.findIndex(x=>x.date===item.date)===index);
+  return {
+    status:'calculated',
+    arunodayaMinutes:96,
+    smartha:unique(smartha),
+    vaishnava:unique(vaishnava),
+    days,
+    mahadvadashi: {
+      status:'pending_nakshatra_and_full_tithi_rule_validation',
+      note:'उन्मीलनी, व्यञ्जुली, त्रिस्पृशा, पक्षवर्धिनी तथा जया-विजया-जयन्ती-पापनाशिनी महाद्वादशी का स्वतंत्र शास्त्रीय निर्णय अभी इस गणना में सक्रिय नहीं है।'
+    },
+    method:'Swiss Ephemeris tithi boundaries + location-specific sunrise + 96-minute Arunodaya',
+    limitation:'यह चरण उदयव्यापिनी और अरुणोदय-वेध का निर्णय करता है; क्षय/वृद्धि की सभी स्मार्त उपशाखाएँ तथा महाद्वादशी के नक्षत्र-नियम अभी शामिल नहीं हैं।'
+  };
+}
+
 function formatRange(value) {
   return value && value.start && value.end
     ? formatTime(value.start) + ' – ' + formatTime(value.end)
@@ -302,6 +369,7 @@ module.exports = async (req, res) => {
     };
     const inauspicious = calculateBhadraAndVarjya(date, calculated.ayanamsha.system, calculated.angaIntervals);
     const traditional = traditionalCalendar(date, calculated);
+    const ekadashi = calculateEkadashiObservance(date, location.latitude, location.longitude, calculated.tithiIntervals);
     const annualGrahaTransits=samvatsaraBounds?(calculated.annualTransits || astronomy.samvatsaraGrahaTransits(samvatsaraBounds.start,samvatsaraBounds.end,calculated.ayanamsha.system,TZ_OFFSET)):[];
     if(samvatsaraBounds){
       traditional.samvatsaraPeriod={start:jdIso(samvatsaraBounds.start),end:jdIso(samvatsaraBounds.end)};
@@ -309,6 +377,7 @@ module.exports = async (req, res) => {
     }
     const data = {
       vara: day.weekday,
+      ekadashi,
       tithi: calculated.limbs.tithi,
       tithiEnd: calculated.endsAt.tithi,
       nakshatra: calculated.limbs.nakshatra,
@@ -347,7 +416,7 @@ module.exports = async (req, res) => {
       calculationSelection: selected,
       details: {
         periods: day.periods, durmuhurta: day.durmuhurta, bhadra: inauspicious.bhadra, varjya: inauspicious.varjya, amrit: inauspicious.amrit, choghadiya: day.choghadiya, hora: day.hora,
-        astronomy: calculated.positions, grahas: calculated.grahas, annualGrahaTransits,
+        ekadashi, astronomy: calculated.positions, grahas: calculated.grahas, annualGrahaTransits,
         riseSet: calculated.riseSet, astronomyEndsAt: calculated.endsAt, nextEvents: calculated.nextEvents,
         julianDay: calculated.julianDay
       },
