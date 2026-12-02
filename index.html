@@ -927,8 +927,12 @@
     .panchang-basic-grid .panchang-summary-item{padding:11px 8px;text-align:center;border-radius:12px;background:#f8f2fb;border:1px solid #eee3f5}
     .panchang-basic-grid .panchang-summary-item span{font-size:11px;color:#756080}
     .panchang-basic-grid .panchang-summary-item strong{font-size:13px;color:#34243e}
-    .panchang-sunline{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 20px;padding:11px;border-radius:12px;background:#fff6df;color:#654b21;font-size:13px}
-    .panchang-sunline b{margin-left:4px;color:#30223a}
+    .panchang-sunline{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0 20px;padding:0;background:transparent;color:#30223a}
+    .panchang-sun-card{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:9px;row-gap:3px;padding:13px 14px;border:1px solid #eadfc7;border-radius:13px;background:#fff8e9;box-shadow:0 2px 7px rgba(90,65,25,.05)}
+    .panchang-sun-card i{grid-row:span 2;font-size:20px;color:#b7832f}
+    .panchang-sun-card span{font-size:11px;color:#786342}
+    .panchang-sun-card strong{font-size:16px;color:#3d3020}
+    @media(max-width:420px){.panchang-sun-grid{gap:7px}.panchang-sun-card{padding:11px 8px;column-gap:6px}.panchang-sun-card strong{font-size:14px}}
     .panchang-accordion-heading{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:5px 2px 10px;color:#56386d}
     .panchang-accordion-heading span{font-weight:800;font-size:18px}
     .panchang-accordion-heading small{font-size:11px;color:#83778a}
@@ -1118,7 +1122,8 @@
         <div><small>नक्षत्र</small><strong id="panchang-top-nakshatra">—</strong></div>
         <div><small>योग</small><strong id="panchang-top-yoga">—</strong></div>
         <div><small>करण</small><strong id="panchang-top-karana">—</strong></div>
-        <div><small>सूर्योदय – सूर्यास्त</small><strong id="panchang-top-sun">—</strong></div>
+        <div><small>सूर्योदय</small><strong id="panchang-top-sunrise">—</strong></div>
+        <div><small>सूर्यास्त</small><strong id="panchang-top-sunset">—</strong></div>
         <div><small>चन्द्रोदय</small><strong id="panchang-top-moonrise">—</strong></div>
         <div><small>चन्द्रास्त</small><strong id="panchang-top-moonset">—</strong></div>
       </div>
@@ -1133,7 +1138,7 @@
       <div class="panchang-summary-item"><span>योग</span><strong id="panchang-yoga">लोड हो रहा है…</strong></div>
       <div class="panchang-summary-item"><span>करण</span><strong id="panchang-karana">लोड हो रहा है…</strong></div>
     </div>
-    <div class="panchang-sunline"><i class="fa-regular fa-sun"></i><span>सूर्योदय <b id="panchang-sunrise">—</b></span><span class="panchang-sun-separator">•</span><span>सूर्यास्त <b id="panchang-sunset">—</b></span></div>
+    <div class="panchang-sunline panchang-sun-grid"><div class="panchang-sun-card sunrise-card"><i class="fa-regular fa-sun"></i><span>सूर्योदय</span><strong id="panchang-sunrise">—</strong></div><div class="panchang-sun-card sunset-card"><i class="fa-solid fa-sun"></i><span>सूर्यास्त</span><strong id="panchang-sunset">—</strong></div></div>
 
     <div class="panchang-accordion-heading"><span>सम्पूर्ण पंचांग</span><small>जिस विषय की जानकारी चाहिए, केवल उसी को खोलें</small></div>
     <div class="panchang-accordion-list" id="panchang-accordion-list">
@@ -4163,7 +4168,8 @@ document.addEventListener('toggle',function(event){
         ['panchang-top-nakshatra',d.nakshatra],['panchang-top-yoga',d.yoga],['panchang-top-karana',d.karana]
       ];
       topMap.forEach(([id,value])=>set(id,value||'—'));
-      set('panchang-top-sun',(time(d.sunrise)||'—')+' – '+(time(d.sunset)||'—'));
+      set('panchang-top-sunrise',time(d.sunrise)||'—');
+      set('panchang-top-sunset',time(d.sunset)||'—');
       set('panchang-top-moonrise',time(d.moonrise)||'—');
       set('panchang-top-moonset',time(d.moonset)||'—');
       const topGrahaRoot=document.getElementById('panchang-top-graha');
