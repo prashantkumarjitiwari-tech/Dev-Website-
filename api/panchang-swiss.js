@@ -182,6 +182,30 @@ function dailyAngaIntervals(swe, dateText, offset, Body, Flag) {
 }
 
 
+function tithiIntervalsAround(swe, jd, Body, Flag, offset) {
+  // Return exact Swiss Ephemeris tithi spans covering the requested local
+  // date and two surrounding days on either side. This is needed because
+  // Ekadashi is decided against local sunrise and Arunodaya, not midnight.
+  const start = jd - 2.5;
+  const end = jd + 3.5;
+  const intervals = [];
+  let cursor = start;
+  for (let guard = 0; guard < 12 && cursor < end; guard++) {
+    const sample = cursor + 1e-8;
+    const index = indices(swe, sample, Body, Flag).tithi;
+    const boundary = nextBoundary(swe, sample, 'tithi', Body, Flag);
+    const stop = boundary === null ? end : Math.min(end, boundary);
+    if (stop <= cursor) break;
+    intervals.push({
+      index,
+      start: localIsoFromJd(cursor, offset),
+      end: localIsoFromJd(stop, offset)
+    });
+    cursor = stop + 1e-8;
+  }
+  return intervals;
+}
+
 function lunationBoundaries(swe, jd, Body, Flag, offset) {
   const start = jd - 35, end = jd + 35, step = 0.25;
   let previousJd = start;
@@ -320,6 +344,7 @@ async function calculate(input = {}) {
     // These two datasets are consumed by api/panchang.js for daily Bhadra/Varjya
     // windows and lunar-month boundaries. Define them before returning the result.
     const angaIntervals = dailyAngaIntervals(swe, dateText, offset, Body, Flag);
+    const tithiIntervals = tithiIntervalsAround(swe, jd, Body, Flag, offset);
     const lunation = lunationBoundaries(swe, jd, Body, Flag, offset);
     const annualStart = Number.isFinite(input.transitStartJd) ? input.transitStartJd : localMidnightJd(swe, y + '-01-01', offset);
     const annualEnd = Number.isFinite(input.transitEndJd) ? input.transitEndJd : localMidnightJd(swe, (y + 1) + '-01-01', offset);
@@ -344,7 +369,7 @@ async function calculate(input = {}) {
         sun: { tropicalLongitude: Number(norm(tropicalSun.longitude).toFixed(8)), siderealLongitude: Number(norm(sidereal.sun).toFixed(8)) },
         moon: { tropicalLongitude: Number(norm(tropicalMoon.longitude).toFixed(8)), siderealLongitude: Number(norm(sidereal.moon).toFixed(8)) }
       },
-      limbs, grahas, kundali, endsAt, riseSet, annualTransits, nextEvents, angaIntervals, lunation,
+      limbs, grahas, kundali, endsAt, riseSet, annualTransits, nextEvents, angaIntervals, tithiIntervals, lunation,
       ephemerisModels: models,
       accuracyNotice: models.every(x => x === 'swiss')
         ? 'तिथि, नक्षत्र, योग, करण, ग्रह-स्थिति, लग्न, सूर्योदय/सूर्यास्त, चन्द्रोदय/चन्द्रास्त और वार्षिक ग्रह-प्रवेश Swiss Ephemeris से निकाले गए हैं। प्रकाशित काशी/ऋषिकेश पंचांग से पर्व-निर्णय और स्थानीय नियमों का स्वतंत्र मिलान अभी शेष है।'
