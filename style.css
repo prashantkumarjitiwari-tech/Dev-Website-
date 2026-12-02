@@ -488,3 +488,13 @@ section h2{
 
 
 }
+
+/* Tighten the space between रुचि श्रेणी and प्रमुख सेवाएँ; retain the divider */
+#services.section-title {
+  margin-top: 0 !important;
+  margin-bottom: 14px !important;
+  padding-top: 12px !important;
+}
+#services.section-title + .grid {
+  margin-top: 0 !important;
+}
