@@ -160,6 +160,37 @@ function dailyAngaIntervals(swe, dateText, offset, Body, Flag) {
   return result;
 }
 
+
+function lunationBoundaries(swe, jd, Body, Flag) {
+  const start = jd - 35, end = jd + 35, step = 0.25;
+  let previousJd = start;
+  let previousTithi = indices(swe, start, Body, Flag).tithi;
+  let previous = null, next = null;
+  for (let t = start + step; t <= end + 1e-8; t += step) {
+    const currentJd = Math.min(t, end);
+    const currentTithi = indices(swe, currentJd, Body, Flag).tithi;
+    if (previousTithi === 29 && currentTithi === 0) {
+      let lo = previousJd, hi = currentJd;
+      for (let i = 0; i < 42; i++) {
+        const mid = (lo + hi) / 2;
+        if (indices(swe, mid, Body, Flag).tithi === 29) lo = mid;
+        else hi = mid;
+      }
+      const crossing = (lo + hi) / 2;
+      if (crossing < jd) previous = crossing;
+      else if (next === null) next = crossing;
+    }
+    previousJd = currentJd;
+    previousTithi = currentTithi;
+    if (currentJd >= end) break;
+  }
+  const solarSignAt = at => Math.floor(norm(swe.calc(at, Body.Sun, { flags: Flag.Sidereal }).longitude) / 30);
+  return {
+    previous: previous === null ? null : { jd: previous, at: localIsoFromJd(previous, 5.5), solarSign: solarSignAt(previous) },
+    next: next === null ? null : { jd: next, at: localIsoFromJd(next, 5.5), solarSign: solarSignAt(next) }
+  };
+}
+
 function karanaName(n) {
   if (n === 0) return 'किंस्तुघ्न';
   if (n >= 57) return ['शकुनि','चतुष्पद','नाग'][n - 57] || 'नाग';
@@ -286,7 +317,7 @@ async function calculate(input = {}) {
         sun: { tropicalLongitude: Number(norm(tropicalSun.longitude).toFixed(8)), siderealLongitude: Number(norm(sidereal.sun).toFixed(8)) },
         moon: { tropicalLongitude: Number(norm(tropicalMoon.longitude).toFixed(8)), siderealLongitude: Number(norm(sidereal.moon).toFixed(8)) }
       },
-      limbs, grahas, kundali, endsAt, riseSet, annualTransits, nextEvents, angaIntervals,
+      limbs, grahas, kundali, endsAt, riseSet, annualTransits, nextEvents, angaIntervals, lunation,
       ephemerisModels: models,
       accuracyNotice: models.every(x => x === 'swiss')
         ? 'तिथि, नक्षत्र, योग, करण, ग्रह-स्थिति, लग्न, सूर्योदय/सूर्यास्त, चन्द्रोदय/चन्द्रास्त और वार्षिक ग्रह-प्रवेश Swiss Ephemeris से निकाले गए हैं। प्रकाशित काशी/ऋषिकेश पंचांग से पर्व-निर्णय और स्थानीय नियमों का स्वतंत्र मिलान अभी शेष है।'
