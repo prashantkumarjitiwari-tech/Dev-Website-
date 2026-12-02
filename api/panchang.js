@@ -117,28 +117,30 @@ function siderealSolarSign(jd,system){
   return Math.floor((((tropical-ay)%360)+360)%360/30);
 }
 
+// उत्तर भारतीय बृहस्पति-संवत्सर: प्रकाशित दृक-पंचांग के 21-04-2026
+// 15:53 IST (सिद्धार्थी से रौद्र) संदर्भ-बिंदु पर mean Jovian year
+// 361.0267 दिन से calibrated. इसे विक्रम संवत् के साधारण modulo से न निकालें.
+const JOVIAN_YEAR_DAYS = 361.0267;
+const NORTH_SAMVATSARA_ANCHOR = astronomy.julianDay(new Date(Date.UTC(2026, 3, 21, 10, 23, 0)));
+const NORTH_SAMVATSARA_ANCHOR_INDEX = 53; // रौद्र
+function northIndianSamvatsara(jd) {
+  const cycleStep = Math.floor((jd - NORTH_SAMVATSARA_ANCHOR) / JOVIAN_YEAR_DAYS);
+  const index = ((NORTH_SAMVATSARA_ANCHOR_INDEX + cycleStep) % 60 + 60) % 60;
+  const start = NORTH_SAMVATSARA_ANCHOR + cycleStep * JOVIAN_YEAR_DAYS;
+  return {
+    name: SAMVATSARA_NAMES[index],
+    index,
+    start,
+    end: start + JOVIAN_YEAR_DAYS,
+    basis: 'उत्तर भारतीय बृहस्पति-संवत्सर; 21-04-2026 15:53 IST प्रकाशित संदर्भ से calibrated mean Jovian year',
+    status: 'published_reference_calibrated'
+  };
+}
 function chaitraSamvatsaraBounds(jd,system){
- let ingress=null,previous=jd,prevSign=siderealSolarSign(previous,system);
- for(let i=1;i<=1600;i++){
-  const t=jd-i*0.25,sign=siderealSolarSign(t,system);
-  if(sign===11&&prevSign!==11){
-   let lo=t,hi=previous;
-   for(let k=0;k<40;k++){const mid=(lo+hi)/2;if(siderealSolarSign(mid,system)===11)hi=mid;else lo=mid;}
-   ingress=hi;break;
-  }
-  previous=t;prevSign=sign;
- }
- if(ingress===null)return null;
- const start=findLunationNewMoon(ingress+0.02,1,system);
- if(start===null)return null;
- let nextIngress=null,prev=ingress+300,prevSign2=siderealSolarSign(prev,system);
- for(let i=1;i<=400;i++){
-  const t=ingress+300+i*0.25,sign=siderealSolarSign(t,system);
-  if(sign===11&&prevSign2!==11){let lo=prev,hi=t;for(let k=0;k<40;k++){const mid=(lo+hi)/2;if(siderealSolarSign(mid,system)===11)hi=mid;else lo=mid;}nextIngress=hi;break;}
-  prev=t;prevSign2=sign;
- }
- const end=nextIngress===null?null:findLunationNewMoon(nextIngress+0.02,1,system);
- return end&&end>start?{start,end}:null;
+  // Annual transit chart follows the same North Indian Samvatsara interval
+  // displayed for Kashi/Hrishikesh, not a Chaitra lunar-year approximation.
+  const period = northIndianSamvatsara(jd);
+  return { start: period.start, end: period.end, samvatsara: period.name, status: period.status };
 }
 
 function traditionalCalendar(date, calculated) {
@@ -156,12 +158,15 @@ function traditionalCalendar(date, calculated) {
   const monthIndex=(solarSign+1)%12;
   const adhika=solarSign===nextSolarSign;
   const vikramSamvat=year+((monthIndex===11&&month<=3)?56:57);
-  const samvatsaraIndex=((vikramSamvat-2044)%60+60)%60;
+  const samvatsaraInfo=northIndianSamvatsara(jd);
   const ritu=['वसन्त','वसन्त','ग्रीष्म','ग्रीष्म','वर्षा','वर्षा','शरद्','शरद्','हेमन्त','हेमन्त','शिशिर','शिशिर'][monthIndex];
   const ayana=(siderealSolarSign(jd,system)>=9||siderealSolarSign(jd,system)<=2)?'उत्तरायण':'दक्षिणायन';
   return {
     vikramSamvat:String(vikramSamvat),
-    samvatsara:SAMVATSARA_NAMES[samvatsaraIndex],
+    samvatsara:samvatsaraInfo.name,
+    samvatsaraBasis:samvatsaraInfo.basis,
+    samvatsaraPeriod:{start:jdIso(samvatsaraInfo.start),end:jdIso(samvatsaraInfo.end)},
+    samvatsaraStatus:samvatsaraInfo.status,
     ayana,ritu,
     lunarMonth:(adhika?'अधिक ':'')+LUNAR_MONTHS[monthIndex],
     paksha:tithiIndex<15?'शुक्ल पक्ष':'कृष्ण पक्ष',
@@ -170,7 +175,7 @@ function traditionalCalendar(date, calculated) {
     adhikaMasa:adhika,
     lunationStart:jdIso(previousNewMoon),
     nextLunationStart:jdIso(nextNewMoon),
-    note:'चन्द्र मास अमावस्या-सीमा और सूर्य की राशि से निकाला गया है; अधिक मास की पहचान प्रारंभिक है। संवत्सर/अयन तथा पर्व-व्रत निर्णय को प्रकाशित पंचांग से मिलान करना शेष है।'
+    note:'चन्द्र मास अमावस्या-सीमा और सूर्य की राशि से निकाला गया है; अधिक मास की पहचान प्रारंभिक है। उत्तर भारतीय बृहस्पति-संवत्सर प्रकाशित दृक-पंचांग के 21-04-2026 15:53 IST संदर्भ से calibrated है। पर्व-व्रत/एकादशी निर्णय अभी प्रकाशित काशी-ऋषिकेश नियमों से पूर्णतः प्रमाणित नहीं है।'
   };
 }
 function formatRange(value) {
