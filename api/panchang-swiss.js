@@ -81,11 +81,28 @@ function riseSetForLocalDate(swe, dateText, latitude, longitude, offset, Body, R
     const r = swe.riseTransit(jd0, body, place, kind);
     return r.occurs && r.jd !== null ? localIsoFromJd(r.jd, offset) : null;
   };
+  // Keep both solar events anchored to the requested local calendar date.
+  // Some rise/set wrappers can return the next crossing when the search epoch
+  // is near a local-day boundary; reject out-of-date results and use the
+  // location-aware NOAA fallback in panchang-daily.js instead.
+  let sunRise = event(Body.Sun, RiseTransit.Rise | RiseTransit.HinduRising);
+  let sunSet = event(Body.Sun, RiseTransit.Set | RiseTransit.HinduRising);
+  if (sunRise && sunRise.slice(0, 10) !== dateText) sunRise = null;
+  if (sunSet && sunSet.slice(0, 10) !== dateText) sunSet = null;
+
+  // Sunrise must be earlier than sunset on the same local date. If a wrapper
+  // returns the two crossings in reverse order, normalize them before exposing
+  // the API fields so labels and dependent muhurta calculations cannot invert.
+  if (sunRise && sunSet && Date.parse(sunRise) > Date.parse(sunSet)) {
+    const temp = sunRise;
+    sunRise = sunSet;
+    sunSet = temp;
+  }
   return {
     sun: {
-      rise: event(Body.Sun, RiseTransit.Rise | RiseTransit.HinduRising),
-      set: event(Body.Sun, RiseTransit.Set | RiseTransit.HinduRising),
-      method: 'Swiss Ephemeris Hindu rising (disc centre, no refraction)'
+      rise: sunRise,
+      set: sunSet,
+      method: 'Swiss Ephemeris Hindu rising (disc centre, no refraction); date/order checked'
     },
     moon: {
       rise: event(Body.Moon, RiseTransit.Rise),
