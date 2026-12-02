@@ -145,14 +145,14 @@ function traditionalCalendar(date, calculated) {
   const jd=calculated.julianDay;
   const system=calculated.ayanamsha.system;
   const tithiIndex=astronomy.limbIndices(jd,system).tithi;
-  const previousNewMoon=findLunationNewMoon(jd,-1,system);
-  const nextNewMoon=findLunationNewMoon(jd,1,system);
+  const previousNewMoon=calculated.lunation && calculated.lunation.previous ? calculated.lunation.previous.jd : findLunationNewMoon(jd,-1,system);
+  const nextNewMoon=calculated.lunation && calculated.lunation.next ? calculated.lunation.next.jd : findLunationNewMoon(jd,1,system);
   const [year,month]=date.split('-').map(Number);
   if(previousNewMoon===null||nextNewMoon===null){
     return {status:'preliminary',festival:'प्रकाशित पंचांग एवं व्रत-निर्णय से सत्यापन शेष',note:'चन्द्र मास की सीमा नहीं निकाली जा सकी; पर्व-व्रत निर्णय प्रमाणित नहीं है।'};
   }
-  const solarSign=siderealSolarSign(previousNewMoon,system);
-  const nextSolarSign=siderealSolarSign(nextNewMoon,system);
+  const solarSign=calculated.lunation && calculated.lunation.previous ? calculated.lunation.previous.solarSign : siderealSolarSign(previousNewMoon,system);
+  const nextSolarSign=calculated.lunation && calculated.lunation.next ? calculated.lunation.next.solarSign : siderealSolarSign(nextNewMoon,system);
   const monthIndex=(solarSign+1)%12;
   const adhika=solarSign===nextSolarSign;
   const vikramSamvat=year+((monthIndex===11&&month<=3)?56:57);
@@ -246,6 +246,7 @@ module.exports = async (req, res) => {
       calculated.nextEvents = swiss.nextEvents;
       calculated.annualTransits = swiss.annualTransits;
       calculated.angaIntervals = swiss.angaIntervals;
+      calculated.lunation = swiss.lunation;
       calculated.julianDay = swiss.julianDay;
       calculated.positions.sun.siderealLongitude = swiss.positions.sun.siderealLongitude;
       calculated.positions.moon.siderealLongitude = swiss.positions.moon.siderealLongitude;
