@@ -107,7 +107,7 @@ module.exports = async (req, res) => {
       }
     }
 
-    if (!results.length && photonError && nominatimError) {
+    if (!results.length && nominatimError) {
       return res.status(503).json({
         error: 'दोनों स्थान-खोज सेवाएँ इस समय उपलब्ध नहीं हैं। इंटरनेट कनेक्शन जाँचकर थोड़ी देर बाद प्रयास करें।',
         retryable: true
