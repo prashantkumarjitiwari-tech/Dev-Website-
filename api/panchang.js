@@ -154,7 +154,7 @@ function chaitraSamvatsaraBounds(jd,system){
   return { start: period.start, end: period.end, samvatsara: period.name, status: period.status };
 }
 
-function traditionalCalendar(date, calculated) {
+function traditionalCalendar(date, calculated, monthSystem = 'purnimanta') {
   const jd=calculated.julianDay;
   const system=calculated.ayanamsha.system;
   const tithiIndex=astronomy.limbIndices(jd,system).tithi;
@@ -166,8 +166,16 @@ function traditionalCalendar(date, calculated) {
   }
   const solarSign=calculated.lunation && calculated.lunation.previous ? calculated.lunation.previous.solarSign : siderealSolarSign(previousNewMoon,system);
   const nextSolarSign=calculated.lunation && calculated.lunation.next ? calculated.lunation.next.solarSign : siderealSolarSign(nextNewMoon,system);
-  const monthIndex=(solarSign+1)%12;
+  // सिद्धान्तीय मास-निर्णय: अमान्त आधार में अमावस्या से अमावस्या तक
+  // संक्रान्ति की उपस्थिति/अनुपस्थिति से मास और अधिकमास तय होता है.
+  // उत्तर भारत के पurnimanta प्रदर्शन में कृष्ण पक्ष का नाम अगले अमान्त
+  // मास के अनुसार होता है; इसलिए उस पक्ष में अगले अमावस्या-क्षण का सूर्य-राशि
+  // संकेत लिया जाता है (केवल नाम बदलता है, तिथि/पक्ष नहीं).
+  const paksha=tithiIndex<15?'शुक्ल पक्ष':'कृष्ण पक्ष';
   const adhika=solarSign===nextSolarSign;
+  const purnimanta=monthSystem==='purnimanta';
+  const namingSolarSign=(purnimanta && tithiIndex>=15)?nextSolarSign:solarSign;
+  const monthIndex=(namingSolarSign+1)%12;
   const vikramSamvat=year+((monthIndex===11&&month<=3)?56:57);
   const samvatsaraInfo=northIndianSamvatsara(jd);
   // दक्षिण भारतीय 60-वर्षीय चांद्र-सौर गणना: शक वर्ष + 11,
@@ -190,7 +198,8 @@ function traditionalCalendar(date, calculated) {
     samvatsaraStatus:samvatsaraInfo.status,
     ayana,ritu,
     lunarMonth:(adhika?'अधिक ':'')+LUNAR_MONTHS[monthIndex],
-    paksha:tithiIndex<15?'शुक्ल पक्ष':'कृष्ण पक्ष',
+    monthSystem:purnimanta?'purnimanta':'amanta',
+    paksha,
     festival:'प्रकाशित पंचांग एवं व्रत-निर्णय से सत्यापन शेष',
     status:'preliminary',
     adhikaMasa:adhika,
@@ -377,7 +386,7 @@ module.exports = async (req, res) => {
       method: 'NOAA solar position equation; local India date and IST'
     };
     const inauspicious = calculateBhadraAndVarjya(date, calculated.ayanamsha.system, calculated.angaIntervals);
-    const traditional = traditionalCalendar(date, calculated);
+    const traditional = traditionalCalendar(date, calculated, selected.profile.monthSystem);
     const ekadashi = calculateEkadashiObservance(date, location.latitude, location.longitude, calculated.tithiIntervals, calculated.nakshatraIntervals, observance);
     const annualGrahaTransits=samvatsaraBounds?(calculated.annualTransits || astronomy.samvatsaraGrahaTransits(samvatsaraBounds.start,samvatsaraBounds.end,calculated.ayanamsha.system,TZ_OFFSET)):[];
     if(samvatsaraBounds){
