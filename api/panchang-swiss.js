@@ -76,9 +76,8 @@ async function createEngine(ayanamsha = 'lahiri') {
   const { createSwissEph, Body, Flag, Ayanamsa } = lib;
   const files = {};
   // The companion data package covers 1800-2399 CE.
-  for (const file of ['sepl_18.se1', 'semo_18.se1']) {
-    files[file] = new Uint8Array(fs.readFileSync(require.resolve('@kuntay/swisseph-data/' + file)));
-  }
+  files['sepl_18.se1'] = new Uint8Array(fs.readFileSync(require.resolve('@kuntay/swisseph-data/sepl_18.se1')));
+  files['semo_18.se1'] = new Uint8Array(fs.readFileSync(require.resolve('@kuntay/swisseph-data/semo_18.se1')));
   const swe = await createSwissEph({ files });
   const siderealMode = ayanamsha === 'raman' ? Ayanamsa.Raman
     : ayanamsha === 'kp' ? Ayanamsa.KrishnamurtiVp291 : Ayanamsa.Lahiri;
