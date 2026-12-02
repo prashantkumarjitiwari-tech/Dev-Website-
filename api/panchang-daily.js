@@ -46,8 +46,22 @@ function calculate(date, solarTimes = {}) {
   const latitude=Number.isFinite(Number(solarTimes.latitude))?Number(solarTimes.latitude):LAT;
   const longitude=Number.isFinite(Number(solarTimes.longitude))?Number(solarTimes.longitude):LON;
   const offset=Number.isFinite(Number(solarTimes.timezone))?Number(solarTimes.timezone):OFFSET;
+  if(!Number.isFinite(latitude)||latitude<6||latitude>38||!Number.isFinite(longitude)||longitude<68||longitude>98||!Number.isFinite(offset)||offset!==5.5) {
+    throw new Error('भारत के भीतर मान्य स्थान निर्देशांक आवश्यक हैं।');
+  }
   const sunrise=solarTimes.sunrise || solarEvent(date,true,latitude,longitude,offset), sunset=solarTimes.sunset || solarEvent(date,false,latitude,longitude,offset);
   if(!sunrise||!sunset)throw new Error('सूर्योदय/सूर्यास्त इस स्थान के लिए निर्धारित नहीं हो सके');
+  const localDate = value => {
+    const parts = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(value));
+    const p = Object.fromEntries(parts.map(x=>[x.type,x.value]));
+    return p.year+'-'+p.month+'-'+p.day;
+  };
+  if(!Number.isFinite(Date.parse(sunrise))||!Number.isFinite(Date.parse(sunset))||
+     localDate(sunrise)!==date||localDate(sunset)!==date||Date.parse(sunrise)>=Date.parse(sunset)) {
+    throw new Error('सूर्योदय/सूर्यास्त का स्थानीय दिन या समय क्रम अमान्य है।');
+  }
+  const dayLength = Date.parse(sunset)-Date.parse(sunrise);
+  if(dayLength<6*3600000||dayLength>18*3600000) throw new Error('इस स्थान के लिए असामान्य दिन-अवधि मिली।');
   const [y,m,d]=date.split('-').map(Number), dow=new Date(Date.UTC(y,m-1,d)).getUTCDay();
   const dayMs=new Date(sunset)-new Date(sunrise), nightMs=24*60*60000-dayMs, unit=dayMs/8/60000;
   const dayDurmuhurta={0:[14],1:[9,12],2:[4],3:[8],4:[6,12],5:[4,9],6:[1,2]};
@@ -80,4 +94,4 @@ function calculate(date, solarTimes = {}) {
   const ch=[...makeCh(sunrise,dayMs/60000,dayNames,'day'),...makeCh(sunset,nightMs/60000,nightNames,'night')];
   return {weekday:weekdayNames[dow],sunrise,sunset,periods,durmuhurta,hora,choghadiya:ch};
 }
-module.exports={calculate};
+module.exports={calculate,solarEvent};
