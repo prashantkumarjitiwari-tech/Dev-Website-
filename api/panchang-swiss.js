@@ -7,6 +7,7 @@
 const fs = require('fs');
 
 const DEG = Math.PI / 180;
+const annualTransitCache = new Map();
 const norm = x => ((x % 360) + 360) % 360;
 const NAK_SPAN = 360 / 27;
 const RASHIS = ['मेष','वृषभ','मिथुन','कर्क','सिंह','कन्या','तुला','वृश्चिक','धनु','मकर','कुम्भ','मीन'];
@@ -244,7 +245,13 @@ async function calculate(input = {}) {
     const riseSet = riseSetForLocalDate(swe, dateText, latitude, longitude, offset, Body, RiseTransit);
     const annualStart = localMidnightJd(swe, y + '-01-01', offset);
     const annualEnd = localMidnightJd(swe, (y + 1) + '-01-01', offset);
-    const annualTransits = annualGrahaTransits(swe, annualStart, annualEnd, offset, Body, Flag);
+    const cacheKey = [y, offset, ayanamshaSystem].join('|');
+    let annualTransits = annualTransitCache.get(cacheKey);
+    if (!annualTransits) {
+      annualTransits = annualGrahaTransits(swe, annualStart, annualEnd, offset, Body, Flag);
+      annualTransitCache.set(cacheKey, annualTransits);
+      if (annualTransitCache.size > 8) annualTransitCache.delete(annualTransitCache.keys().next().value);
+    }
     const nextEvents = annualTransits.filter(event => {
       const at = new Date(event.at).getTime();
       return at >= utc.getTime() && at <= utc.getTime() + 30 * 86400000;
