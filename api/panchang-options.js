@@ -12,7 +12,7 @@ const profiles = {
     monthSystem: 'purnimanta',
     dayBoundary: 'local_sunrise',
     status: 'implemented_provisional',
-    description: 'काशी विश्वनाथ (ऋषिकेश) पंचांग परंपरा; दृक-लाहिड़ी आधार। प्रकाशित संस्करण से परीक्षण जारी।'
+    description: 'काशी/ऋषिकेश परंपरा; मास-सीमा और अधिकमास के सिद्धान्तीय नियम, उत्तर भारत हेतु पूर्णिमान्त नामांकन; ग्रह-स्थितियों का Swiss Ephemeris सत्यापन जारी।'
   },
   drik: {
     id: 'drik',
