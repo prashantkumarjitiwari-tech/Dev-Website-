@@ -1,0 +1,189 @@
+'use strict';
+
+// High-precision Panchang astronomy adapter.
+// Swiss Ephemeris is isolated per request because its sidereal mode and
+// ephemeris path are instance state. The 1800-2399 data files are bundled
+// by @kuntay/swisseph-data; outside that range the library reports Moshier.
+const fs = require('fs');
+
+const DEG = Math.PI / 180;
+const norm = x => ((x % 360) + 360) % 360;
+const NAK_SPAN = 360 / 27;
+const RASHIS = ['मेष','वृषभ','मिथुन','कर्क','सिंह','कन्या','तुला','वृश्चिक','धनु','मकर','कुम्भ','मीन'];
+const TITHI_NAMES = ['प्रतिपदा','द्वितीया','तृतीया','चतुर्थी','पंचमी','षष्ठी','सप्तमी','अष्टमी','नवमी','दशमी','एकादशी','द्वादशी','त्रयोदशी','चतुर्दशी','पूर्णिमा'];
+const NAKSHATRAS = ['अश्विनी','भरणी','कृत्तिका','रोहिणी','मृगशिरा','आर्द्रा','पुनर्वसु','पुष्य','आश्लेषा','मघा','पूर्वा फाल्गुनी','उत्तरा फाल्गुनी','हस्त','चित्रा','स्वाती','विशाखा','अनुराधा','ज्येष्ठा','मूल','पूर्वाषाढ़ा','उत्तराषाढ़ा','श्रवण','धनिष्ठा','शतभिषा','पूर्वाभाद्रपद','उत्तराभाद्रपद','रेवती'];
+const YOGAS = ['विष्कुम्भ','प्रीति','आयुष्मान','सौभाग्य','शोभन','अतिगण्ड','सुकर्मा','धृति','शूल','गण्ड','वृद्धि','ध्रुव','व्याघात','हर्षण','वज्र','सिद्धि','व्यतीपात','वरीयान','परिघ','शिव','सिद्ध','साध्य','शुभ','शुक्ल','ब्रह्म','इन्द्र','वैधृति'];
+const KARANAS = ['बव','बालव','कौलव','तैतिल','गर','वणिज','विष्टि'];
+const BODY_NAMES = [
+  ['सूर्य','Sun'], ['चन्द्र','Moon'], ['बुध','Mercury'], ['शुक्र','Venus'],
+  ['मंगल','Mars'], ['गुरु','Jupiter'], ['शनि','Saturn']
+];
+
+function localIsoFromJd(jd, offset) {
+  const local = new Date((jd - 2440587.5) * 86400000 + offset * 3600000);
+  const sign = offset < 0 ? '-' : '+';
+  const abs = Math.abs(offset);
+  const oh = String(Math.floor(abs)).padStart(2, '0');
+  const om = String(Math.round((abs - Math.floor(abs)) * 60)).padStart(2, '0');
+  return local.toISOString().replace('Z', sign + oh + ':' + om);
+}
+
+function indices(swe, jd, Body, Flag) {
+  const sun = swe.calc(jd, Body.Sun, { flags: Flag.Sidereal });
+  const moon = swe.calc(jd, Body.Moon, { flags: Flag.Sidereal });
+  const elongation = norm(moon.longitude - sun.longitude);
+  return {
+    sun: norm(sun.longitude),
+    moon: norm(moon.longitude),
+    elongation,
+    tithi: Math.floor(elongation / 12),
+    nakshatra: Math.floor(norm(moon.longitude) / NAK_SPAN),
+    yoga: Math.floor(norm(sun.longitude + moon.longitude) / NAK_SPAN),
+    karana: Math.floor(elongation / 6),
+    ephemeris: [sun.ephemeris, moon.ephemeris]
+  };
+}
+
+function nextBoundary(swe, jd, key, Body, Flag) {
+  const start = indices(swe, jd, Body, Flag)[key];
+  let lo = jd, hi = null;
+  // Two-hour scan over 72 hours safely covers all four anga cycles.
+  for (let step = 1; step <= 36; step++) {
+    const t = jd + step / 12;
+    if (indices(swe, t, Body, Flag)[key] !== start) {
+      lo = jd + (step - 1) / 12;
+      hi = t;
+      break;
+    }
+  }
+  if (hi === null) return null;
+  for (let i = 0; i < 42; i++) {
+    const mid = (lo + hi) / 2;
+    if (indices(swe, mid, Body, Flag)[key] === start) lo = mid;
+    else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+
+function karanaName(n) {
+  if (n === 0) return 'किंस्तुघ्न';
+  if (n >= 57) return ['शकुनि','चतुष्पद','नाग'][n - 57] || 'नाग';
+  return KARANAS[(n - 1) % 7];
+}
+
+async function createEngine() {
+  const lib = await import('@kuntay/swisseph');
+  const { createSwissEph, Body, Flag, Ayanamsa } = lib;
+  const files = {};
+  // The companion data package covers 1800-2399 CE.
+  for (const file of ['sepl_18.se1', 'semo_18.se1']) {
+    files[file] = new Uint8Array(fs.readFileSync(require.resolve('@kuntay/swisseph-data/' + file)));
+  }
+  const swe = await createSwissEph({ files });
+  swe.setSiderealMode(Ayanamsa.Lahiri);
+  return { swe, Body, Flag, version: swe.version };
+}
+
+async function calculate(input = {}) {
+  const dateText = input.date || new Date().toISOString().slice(0, 10);
+  const timeText = input.time || '12:00:00';
+  const [y, m, d] = dateText.split('-').map(Number);
+  const [hh, mm, ss = 0] = timeText.split(':').map(Number);
+  const offset = input.timezone === undefined ? 5.5 : Number(input.timezone);
+  const utc = new Date(Date.UTC(y, m - 1, d, hh, mm, ss) - offset * 3600000);
+  const { swe, Body, Flag, version } = await createEngine();
+  try {
+    const jd = swe.julianDay(
+      utc.getUTCFullYear(), utc.getUTCMonth() + 1, utc.getUTCDate(),
+      utc.getUTCHours() + utc.getUTCMinutes() / 60 + utc.getUTCSeconds() / 3600
+    );
+    const ay = swe.ayanamsa(jd);
+    const tropicalSun = swe.calc(jd, Body.Sun);
+    const tropicalMoon = swe.calc(jd, Body.Moon);
+    const sidereal = indices(swe, jd, Body, Flag);
+
+    const tithiIndex = sidereal.tithi;
+    const limbs = {
+      tithi: (tithiIndex < 15 ? 'शुक्ल पक्ष' : 'कृष्ण पक्ष') + ' • ' +
+        (tithiIndex === 29 ? 'अमावस्या' : (tithiIndex === 14 ? 'पूर्णिमा' : TITHI_NAMES[tithiIndex % 15])),
+      tithiNumber: tithiIndex + 1,
+      nakshatra: NAKSHATRAS[sidereal.nakshatra],
+      nakshatraPada: Math.floor((sidereal.moon % NAK_SPAN) / (360 / 108)) + 1,
+      yoga: YOGAS[sidereal.yoga],
+      karana: karanaName(sidereal.karana)
+    };
+
+    const endsAt = {};
+    for (const key of ['tithi', 'nakshatra', 'yoga', 'karana']) {
+      const boundary = nextBoundary(swe, jd, key, Body, Flag);
+      endsAt[key] = boundary === null ? null : localIsoFromJd(boundary, offset);
+    }
+
+    const grahas = BODY_NAMES.map(([name, bodyName]) => {
+      const body = Body[bodyName];
+      const p = swe.calc(jd, body, { flags: Flag.Sidereal });
+      const longitude = norm(p.longitude);
+      return {
+        name, longitude: Number(longitude.toFixed(6)),
+        rashi: RASHIS[Math.floor(longitude / 30)],
+        degrees: Number((longitude % 30).toFixed(6)),
+        retrograde: p.longitudeSpeed < 0,
+        calculation: p.ephemeris === 'swiss' ? 'Swiss Ephemeris' : 'Moshier fallback',
+        ephemeris: p.ephemeris
+      };
+    });
+    const node = swe.calc(jd, Body.MeanNode, { flags: Flag.Sidereal });
+    const rahu = norm(node.longitude);
+    grahas.push({
+      name: 'राहु', longitude: Number(rahu.toFixed(6)),
+      rashi: RASHIS[Math.floor(rahu / 30)], degrees: Number((rahu % 30).toFixed(6)),
+      retrograde: node.longitudeSpeed < 0, calculation: node.ephemeris, ephemeris: node.ephemeris
+    });
+    const ketu = norm(rahu + 180);
+    grahas.push({
+      name: 'केतु', longitude: Number(ketu.toFixed(6)),
+      rashi: RASHIS[Math.floor(ketu / 30)], degrees: Number((ketu % 30).toFixed(6)),
+      retrograde: node.longitudeSpeed < 0, calculation: 'राहु के विपरीत', ephemeris: node.ephemeris
+    });
+
+    const latitude = Number(input.latitude || 0);
+    const longitude = Number(input.longitude || 0);
+    const houses = swe.houses(jd, latitude, longitude, 'S', { flags: Flag.Sidereal });
+    const lagna = norm(houses.ascendant);
+    const lagnaIndex = Math.floor(lagna / 30);
+    const kundali = {
+      lagna: { longitude: Number(lagna.toFixed(6)), rashi: RASHIS[lagnaIndex], degrees: Number((lagna % 30).toFixed(6)) },
+      houses: Array.from({ length: 12 }, (_, i) => ({
+        house: i + 1, rashi: RASHIS[(lagnaIndex + i) % 12],
+        signIndex: (lagnaIndex + i) % 12, grahas: []
+      }))
+    };
+    grahas.forEach(g => {
+      const house = ((RASHIS.indexOf(g.rashi) - lagnaIndex + 12) % 12) + 1;
+      g.house = house;
+      kundali.houses[house - 1].grahas.push(g);
+    });
+
+    const models = [...new Set(grahas.map(g => g.ephemeris))];
+    return {
+      engine: 'Swiss Ephemeris 2.10.03 WASM',
+      engineVersion: version,
+      julianDay: Number(jd.toFixed(8)),
+      utc: utc.toISOString(),
+      ayanamsha: { system: 'lahiri', degrees: Number(ay.toFixed(8)), status: 'Swiss Ephemeris' },
+      positions: {
+        sun: { tropicalLongitude: Number(norm(tropicalSun.longitude).toFixed(8)), siderealLongitude: Number(norm(sidereal.sun).toFixed(8)) },
+        moon: { tropicalLongitude: Number(norm(tropicalMoon.longitude).toFixed(8)), siderealLongitude: Number(norm(sidereal.moon).toFixed(8)) }
+      },
+      limbs, grahas, kundali, endsAt,
+      ephemerisModels: models,
+      accuracyNotice: models.every(x => x === 'swiss')
+        ? 'तिथि, नक्षत्र, योग, करण, ग्रह-स्थिति और लग्न Swiss Ephemeris की पूर्ण .se1 गणना से निकाले गए हैं। प्रकाशित काशी/ऋषिकेश पंचांग से पर्व-निर्णय और सूर्योदय-आधारित दिन-सीमा का स्वतंत्र मिलान अभी शेष है।'
+        : 'Swiss Ephemeris उपलब्ध न होने पर इस तारीख के लिए Moshier fallback उपयोग हुआ है। प्रकाशित काशी/ऋषिकेश पंचांग से पर्व-निर्णय और सूर्योदय-आधारित दिन-सीमा का स्वतंत्र मिलान अभी शेष है।'
+    };
+  } finally {
+    swe.dispose();
+  }
+}
+
+module.exports = { calculate };
