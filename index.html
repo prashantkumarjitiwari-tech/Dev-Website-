@@ -4301,6 +4301,30 @@ async function shareDailyPanchang(){
 })();
 </script>
 <!-- Panchang charts are rendered by the single daily-panchang live loader above. -->
+
+<!-- Final white-blue theme override: placed last so it wins over older inline themes -->
+<style id="final-white-blue-theme">
+:root{--page:#f5f9ff!important;--panel:#fff!important;--panel-soft:#eaf3ff!important;--gold:#1956a5!important;--gold-light:#174785!important;--muted:#526780!important;--line:rgba(30,91,166,.18)!important;--shadow:0 12px 32px rgba(22,75,140,.10)!important}
+html,body{background:#f5f9ff!important;color:#203650!important}
+body{background:linear-gradient(180deg,#fff 0%,#f1f7ff 100%)!important}
+header,nav{background:linear-gradient(110deg,#123d78,#2168b5)!important;color:#fff!important;border-color:#c9def6!important}
+header *,nav *,header a,nav a{color:#fff!important}
+footer{background:linear-gradient(110deg,#123d78,#2168b5)!important;color:#fff!important;border-color:#c9def6!important}
+section,.section,.content-section{background:transparent!important;color:#203650!important}
+h1,h2,h3,h4,.section-title,.logo-text h2{color:#174785!important}
+p,li,label,.about-content,.intro-lead{color:#304966!important}
+.card,.box,.grid-card,.audio-card,.pdf-container,.aarti-deity,.aarti-text,.intro-highlights,.panchang-card,.panchang-widget,.panel{background:#fff!important;color:#203650!important;border:1px solid #d5e5f8!important;box-shadow:0 8px 24px rgba(23,78,166,.09)!important}
+.card h3,.pdf-container h3,.intro-highlights h3{color:#1956a5!important}
+button,.btn,.header-btn,.download-btn,#consultation-form button{background:#1956a5!important;color:#fff!important;border-color:#1956a5!important}
+button:hover,.btn:hover,.download-btn:hover{background:#123d78!important}
+.read-btn{background:#e2efff!important;color:#174785!important}
+input,select,textarea{background:#fff!important;color:#203650!important;border-color:#c5d9f1!important}
+a{color:#1956a5}
+.social-links a{color:#1956a5!important}
+.hero{background-color:#eaf3ff!important}
+@media(max-width:768px){header,nav{background:linear-gradient(110deg,#123d78,#2168b5)!important}}
+</style>
+
 </body>
           </html>
           
