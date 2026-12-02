@@ -279,6 +279,7 @@ function samvatsaraGrahaTransits(startJd,endJd,system,offset){
  for(let t=startJd+step;t<=endJd+step/2;t+=step){
   const jd=Math.min(t,endJd),cur=planetaryLongitudes(jd,ayanamsha(jd,system));
   for(const old of prev){
+   if(old.name==='चन्द्र') continue; // Annual transit chart intentionally omits lunar sign changes.
    const now=cur.find(x=>x.name===old.name);if(!now)continue;
    const oldSign=Math.floor(old.longitude/30),newSign=Math.floor(now.longitude/30);
    if(oldSign===newSign)continue;
